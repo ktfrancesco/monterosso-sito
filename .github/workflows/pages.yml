@@ -13,13 +13,7 @@ jobs:
         with: { node-version: 20, cache: npm }
       - run: npm ci
       - run: npm run test:db          # verifica le regole di sicurezza (RLS) del database
-      - run: npm run build
-        env:
-          # Facoltativi: senza, il sito parte in modalità demo. Si impostano in
-          # Settings → Secrets and variables → Actions → Variables.
-          # La anon key è pubblica per progetto (la protezione sta nelle regole RLS).
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+      - run: npm run build   # legge i valori pubblici di Supabase da .env.production
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
   deploy:
