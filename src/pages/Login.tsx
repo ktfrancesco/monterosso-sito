@@ -18,7 +18,7 @@ export default function Login() {
       {profile.role === 'admin' && <p><Link className="btn gold" to="/admin">Amministrazione</Link></p>}
       {st === 'pending' && <div className="msg"><b>{t('auth.pendingTitle')}</b><br />{t('auth.pendingText')}</div>}
       {st === 'rejected' && <div className="msg err">{t('auth.rejected')}</div>}
-      <p style={{ marginTop: 16 }}><Link className="btn" to="/catalogo">{t('hero.browse')}</Link></p></div></div>
+      <p style={{ marginTop: 16 }}><Link className="btn" to="/catalogo">{t('hero.browse')}</Link></p>{!demo && <ChangePassword />}</div></div>
   }
   const fail = (e: unknown) => { const m = (e as Error)?.message || ''; setMsg({ k: 'err', t: /invalid|credentials/i.test(m) ? t('auth.invalid') : /exist|registered/i.test(m) ? t('auth.exists') : t('auth.error') }) }
   const submit = async (e: FormEvent) => {
@@ -45,10 +45,22 @@ export default function Login() {
         {tab === 'reg' && <>{fld('vat', 'auth.vat', 'text', 'off', false)}{fld('phone', 'auth.phone', 'tel', 'tel', false)}</>}
         {fld('email', 'auth.email', 'email', 'email')}{fld('password', 'auth.password', 'password', tab === 'login' ? 'current-password' : 'new-password')}
       </div>
-      {demo && tab === 'login' && <p className="count" style={{ marginTop: 10 }}>{t('auth.demoHint')} Amministratore: admin@demo.it / demo.</p>}
+      {demo && tab === 'login' && <p className="count" style={{ marginTop: 10 }}>{t('auth.demoHint')} </p>}
       <p style={{ margin: '16px 0 0', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button className="btn" disabled={busy}>{t(tab === 'login' ? 'auth.submitLogin' : 'auth.submitReg')}</button>
         {demo && tab === 'login' && <button type="button" className="btn gold" onClick={async () => { await source.signIn('cliente@demo.it', 'demo'); nav('/catalogo') }}>{t('auth.demoBtn')}</button>}
         <Link className="btn sec" to="/">{t('common.back')}</Link></p>
     </form></div></div>
+}
+
+function ChangePassword() {
+  const { t } = useApp(); const [pw, setPw] = useState(''); const [m, setM] = useState<{ k: 'ok' | 'err'; t: string } | null>(null)
+  const go = async (e: FormEvent) => {
+    e.preventDefault(); setM(null)
+    if (pw.length < 8) return setM({ k: 'err', t: t('auth.pwShort') })
+    try { await source.changePassword(pw); setPw(''); setM({ k: 'ok', t: t('auth.pwChanged') }) } catch { setM({ k: 'err', t: t('auth.error') }) }
+  }
+  return <form onSubmit={go} style={{ marginTop: 22, borderTop: '1px solid var(--line)', paddingTop: 6 }}>
+    <label className="f" htmlFor="newpw">{t('auth.newPassword')}</label><input id="newpw" type="password" autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} />
+    {m && <div className={'msg ' + m.k} role="alert">{m.t}</div>}<p><button className="btn sec">{t('auth.changePw')}</button></p></form>
 }

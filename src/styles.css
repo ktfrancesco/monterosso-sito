@@ -24,7 +24,7 @@ button{cursor:pointer}
 .role[aria-pressed=true]{border-color:var(--brand);background:var(--surface2)}
 .role b{display:block;font-size:16px}.role small{color:var(--muted)}
 label.f{display:block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px}
-input[type=text],input[type=number],input[type=search],input[type=date],select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 .btn{background:var(--brand);color:var(--brand-ink);border:0;border-radius:8px;padding:9px 16px;font-weight:600}
 .btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btn.gold{background:var(--gold);color:#2B2118}
@@ -264,3 +264,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center}
 @media (min-width:1101px) and (max-width:1500px){.who a.who-status{display:none}}
 .admin-tabs{margin:10px 0 16px}
 @media (max-width:1100px){.admin-tabs{flex-direction:row;overflow-x:auto;flex-wrap:nowrap;flex:none}.admin-tabs .tab{white-space:nowrap}}
+
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.8}
+input:-webkit-autofill{-webkit-text-fill-color:var(--ink);box-shadow:0 0 0 40px var(--surface) inset}
+.qty input{width:64px}.prow input{min-width:0}.chk input{width:auto}

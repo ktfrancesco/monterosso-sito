@@ -60,6 +60,7 @@ function demoSource(): DataSource {
       saveStore(); write(LS_USER, email); fire(); return { needsConfirm: false }
     },
     async signOut() { write(LS_USER, null); fire() },
+    async changePassword() { throw new Error('demo') },
     async submitOrder(lines: OrderLine[], note: string) {
       const me = await self.getProfile(); if (!me || me.status !== 'approved' || me.role !== 'customer') throw new Error('not approved')
       if (!lines.length) throw new Error('empty')
@@ -179,6 +180,7 @@ function supabaseSource(): DataSource {
       return { needsConfirm: !data.session }
     },
     async signOut() { await sb.auth.signOut() },
+    async changePassword(password) { const { error } = await sb.auth.updateUser({ password }); if (error) throw error },
     async submitOrder(lines, note) {
       const { data, error } = await sb.rpc('create_order', { p_items: lines.map(l => ({ product_id: l.productId, qty: l.qty })), p_note: note })
       if (error) throw error

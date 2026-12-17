@@ -32,6 +32,7 @@ export interface DataSource {
   signIn(email: string, password: string): Promise<void>
   signUp(input: RegisterInput): Promise<{ needsConfirm: boolean }>
   signOut(): Promise<void>
+  changePassword(password: string): Promise<void>
   submitOrder(lines: OrderLine[], note: string): Promise<{ number: number | string }>
   readonly admin: AdminSource
 }
