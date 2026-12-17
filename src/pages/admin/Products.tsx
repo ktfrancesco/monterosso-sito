@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useApp } from '../../lib/app'
-import { source } from '../../lib/data'
+import { imgUrl, source } from '../../lib/data'
 import type { AdminProduct } from '../../lib/types'
 import { Pager } from '../../components/Pager'
-import { Confirm, Modal, num, useLoad } from './ui'
+import { Confirm, Modal, num, resizeImage, useLoad } from './ui'
 
 const EMPTY: AdminProduct = { id: null, code: '', ean: '', name: '', description: '', fmt: '', unit: 'a confezione', brand: '', category: '', isNew: false, isPartner: false, abv: '', shelfLife: '', pallet: '', source: '', image: '', active: true, price: null, promoPrice: null, promoEnd: null }
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -39,7 +39,7 @@ export default function Products() {
     <p className="count"><b>{list.length}</b> articoli</p>
     <div className="panel tw"><table className="dt lt"><thead><tr><th className="c-img" /><th>Articolo</th><th>Categoria</th><th className="num">Prezzo</th><th className="num">Promo</th><th>Sito</th><th /></tr></thead>
       <tbody>{list.slice((page - 1) * size, page * size).map(p => <tr key={p.id} style={p.active ? undefined : { opacity: .55 }}>
-        <td className="c-img">{p.image && <img src={import.meta.env.BASE_URL + p.image} alt="" loading="lazy" width={48} height={48} />}</td>
+        <td className="c-img">{p.image && <img src={imgUrl(p.image)} alt="" loading="lazy" width={48} height={48} />}</td>
         <td><b>{p.name}</b><br /><small className="count">{p.brand} · {p.code} · {p.fmt}</small></td><td>{p.category}</td>
         <td className="num">{p.price != null ? p.price.toFixed(2).replace('.', ',') + ' €' : <span className="lock">manca</span>}</td>
         <td className="num">{p.promoPrice != null ? p.promoPrice.toFixed(2).replace('.', ',') + ' €' : '—'}</td>
@@ -53,7 +53,7 @@ export default function Products() {
 
 function Edit({ p, brands, cats, onClose, onSaved }: { p: AdminProduct; brands: string[]; cats: string[]; onClose: () => void; onSaved: () => void }) {
   const [v, setV] = useState({ ...p, price: p.price?.toString() ?? '', promoPrice: p.promoPrice?.toString() ?? '', promoEnd: p.promoEnd ?? '' })
-  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [upBusy, setUpBusy] = useState(false)
   const s = (k: keyof typeof v) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value })
   const c = (k: 'isNew' | 'isPartner' | 'active') => (e: { target: { checked: boolean } }) => setV({ ...v, [k]: e.target.checked })
   const save = async (e: React.FormEvent) => {
@@ -76,7 +76,14 @@ function Edit({ p, brands, cats, onClose, onSaved }: { p: AdminProduct; brands: 
       <div><label className="f" htmlFor="e_category">Categoria *</label><select id="e_category" value={v.category} onChange={s('category')}><option value="">—</option>{cats.map(b => <option key={b}>{b}</option>)}</select></div>
       {T('code', 'Codice')}{T('ean', 'EAN')}{T('fmt', 'Formato')}{T('unit', 'Unità di vendita')}
       {T('abv', 'Gradazione')}{T('shelfLife', 'Scadenza')}{T('pallet', 'Confezioni per pallet')}{T('source', 'Fonte / fornitore')}
-      <div className="full">{T('image', 'Immagine (percorso, es. products/nome.webp)')}</div>
+      <div className="full"><label className="f" htmlFor="e_file">Foto</label>
+        <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+          {v.image ? <img src={imgUrl(v.image)} alt="" width={72} height={72} style={{ objectFit: 'contain', background: 'var(--surface2)', borderRadius: 8 }} /> : <span className="count">Nessuna foto</span>}
+          <input id="e_file" type="file" accept="image/jpeg,image/png,image/webp" style={{ width: 'auto', maxWidth: '100%' }} disabled={upBusy}
+            onChange={async e => { const f = e.target.files?.[0]; if (!f) return; setUpBusy(true); setErr('')
+              try { setV({ ...v, image: await A.uploadImage(await resizeImage(f), v.name || f.name) }) } catch (x) { setErr('Foto non caricata: ' + (x as Error).message) } finally { setUpBusy(false) } }} />
+          {v.image && <button type="button" className="lnk" onClick={() => setV({ ...v, image: '' })}>Togli foto</button>}
+          {upBusy && <span className="count">Caricamento…</span>}</div></div>
       <div className="full"><label className="f" htmlFor="e_description">Descrizione</label><textarea id="e_description" rows={3} value={v.description} onChange={s('description')} style={{ width: '100%' }} /></div>
       {T('price', 'Prezzo di listino (€, IVA esclusa)', { inputMode: 'decimal' })}<div />
       {T('promoPrice', 'Prezzo promo (€)', { inputMode: 'decimal' })}<div><label className="f" htmlFor="e_promoEnd">Promo valida fino al</label><input id="e_promoEnd" type="date" value={v.promoEnd} onChange={s('promoEnd')} /></div>
@@ -86,5 +93,5 @@ function Edit({ p, brands, cats, onClose, onSaved }: { p: AdminProduct; brands: 
         <label className="chk"><input type="checkbox" checked={v.isNew} onChange={c('isNew')} />Novità</label>
         <label className="chk"><input type="checkbox" checked={v.isPartner} onChange={c('isPartner')} />Prodotto Le Coquers</label></p>
       {err && <div className="msg err" role="alert">{err}</div>}
-      <p style={{ display: 'flex', gap: 8, marginTop: 14 }}><button className="btn" disabled={busy}>Salva</button><button type="button" className="btn sec" onClick={onClose}>Annulla</button></p></form></Modal>
+      <p style={{ display: 'flex', gap: 8, marginTop: 14 }}><button className="btn" disabled={busy || upBusy}>Salva</button><button type="button" className="btn sec" onClick={onClose}>Annulla</button></p></form></Modal>
 }

@@ -3,7 +3,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright')
 const URL = process.env.URL || 'http://localhost:4173/'
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) process.exitCode = 1 }
 ;(async () => {
-  const b = await chromium.launch(); const errs = []
+  const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}); const errs = []
   for (const [name, w, h] of [['desktop', 1280, 800], ['mobile', 390, 844], ['tablet', 820, 1100]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: w < 1000, locale: 'it-IT' }); const p = await ctx.newPage()
     p.on('pageerror', e => errs.push(name + ': ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/net::|Failed to load resource/.test(m.text())) errs.push(name + ': ' + m.text()) })

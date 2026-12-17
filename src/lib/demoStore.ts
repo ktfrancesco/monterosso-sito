@@ -66,5 +66,10 @@ export const demoAdmin: AdminSource = {
     c!.status = patch.status; c!.discountPct = Math.min(90, Math.max(0, patch.discountPct)); saveStore()
   },
   async listOrders() { return structuredClone((await loadStore()).orders).reverse() },
+  async uploadImage(file) {
+    return new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(new Error('Lettura file non riuscita')); r.readAsDataURL(file) })
+  },
+  async getCompany() { return structuredClone((await loadStore()).company) },
+  async saveCompany(c) { const s = await loadStore(); s.company = c; saveStore() },
   async setOrderStatus(id, status) { const s = await loadStore(); const o = s.orders.find(x => x.id === id); if (o) o.status = status; saveStore() },
 }

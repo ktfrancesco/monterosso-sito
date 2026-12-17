@@ -28,7 +28,8 @@ Visibile solo agli account con `role = 'admin'` (e nel database le regole RLS pe
 - **Clienti**: richieste in attesa, approvazione/rifiuto, sconto % per cliente.
 - **Ordini**: elenco, dettaglio righe e note, "evaso/riapri".
 In demo: `admin@demo.it` / `demo`; le modifiche restano nel browser (link "Ripristina i dati iniziali" in fondo). Test: `node tests/e2e-admin.cjs`.
-Limite noto: le foto dei nuovi articoli non si caricano ancora dal browser (si indica il percorso di un file già presente in `public/products/`); il caricamento su Supabase Storage è nei prossimi passi.
+- **Foto**: nella scheda articolo si carica una foto (jpg/png/webp): viene ridimensionata a 900 px e convertita in WebP nel browser, poi salvata nel bucket Supabase `product-images` (solo l'admin può scrivere, la lettura è pubblica).
+- **Testi del sito**: slogan, chi siamo, contatti, orari, partner, ciascuno in italiano e inglese (se l'inglese è vuoto si usa l'italiano).
 
 ## Repository PUBBLICO — cosa NON committare
 Il codice e i file del repo sono visibili a chiunque. Quindi:
@@ -75,4 +76,4 @@ tools/             generatori dei dati dalla demo
 
 ## Prossime tappe
 3. ✔ Area amministrazione.
-4. Caricamento foto (Supabase Storage), modifica dei testi del sito (chi siamo, contatti, condizioni) dall'admin, Email di notifica, PDF catalogo/locandina, traduzioni dei nomi prodotto. 5. Testi legali, collaudo, pubblicazione.
+4. ✔ Foto e testi dall'admin. Da fare: condizioni di vendita modificabili, Email di notifica, PDF catalogo/locandina, traduzioni dei nomi prodotto. 5. Testi legali, collaudo, pubblicazione.

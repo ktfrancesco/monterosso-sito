@@ -3,7 +3,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright')
 const URL = process.env.URL || 'http://localhost:4173/'
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) process.exitCode = 1 }
 ;(async () => {
-  const b = await chromium.launch(); const errs = []
+  const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}); const errs = []
   const ctx = await b.newContext({ viewport: { width: 1360, height: 900 }, locale: 'it-IT' }); const p = await ctx.newPage()
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/net::|Failed to load resource/.test(m.text())) errs.push(m.text()) })
   const login = async (email, pw) => { await p.goto(URL + '#/accedi'); await p.fill('#f_email', email); await p.fill('#f_password', pw); await p.click('form button:has-text("Entra")'); await p.waitForTimeout(400) }

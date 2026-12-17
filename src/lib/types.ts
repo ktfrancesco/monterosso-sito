@@ -61,4 +61,8 @@ export interface AdminSource {
   updateClient(id: string, patch: { status: CustomerStatus; discountPct: number }): Promise<void>
   listOrders(): Promise<AdminOrder[]>
   setOrderStatus(id: number, status: 'new' | 'done'): Promise<void>
+  /** carica una foto prodotto e restituisce il valore da salvare in `image` */
+  uploadImage(file: Blob, baseName: string): Promise<string>
+  getCompany(): Promise<Company>
+  saveCompany(c: Company): Promise<void>
 }

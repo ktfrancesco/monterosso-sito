@@ -6,7 +6,9 @@ const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const anon = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 const BASE = import.meta.env.BASE_URL
 
-const img = (p: string | null | undefined) => (p ? BASE + p.replace(/^\//, '') : '')
+/** Percorso relativo al sito (public/…) oppure indirizzo completo (foto caricate su Storage / demo). */
+export const imgUrl = (p: string | null | undefined) => (!p ? '' : /^(https?:|data:)/.test(p) ? p : BASE + p.replace(/^\//, ''))
+const img = imgUrl
 
 /* ───────────────────────── Modalità demo ─────────────────────────
    Nessun server: i dati (prezzi inventati) vengono dai JSON statici e poi vivono nel browser
@@ -29,7 +31,7 @@ function demoSource(): DataSource {
       const products: Product[] = s.products.filter(p => p.active && s.brands[p.brand] && s.categories[p.category]?.visible).map(p => ({
         id: p.id!, code: p.code, ean: p.ean, name: p.name, description: p.description, fmt: p.fmt, unit: p.unit, brand: p.brand, category: p.category,
         categoryEn: s.categories[p.category]?.nameEn || p.category, isNew: p.isNew, isPartner: p.isPartner, abv: p.abv, shelfLife: p.shelfLife, pallet: p.pallet, source: p.source,
-        image: p.image ? (/^https?:|^data:/.test(p.image) ? p.image : img(p.image)) : '',
+        image: img(p.image),
       }))
       return { products, company: s.company, pricesPublic: false }
     },
@@ -136,6 +138,15 @@ function supabaseAdmin(sb: SupabaseClient): AdminSource {
         items: (o.order_items || []).map((i: any) => ({ name: i.name, brand: i.brand, code: i.code, fmt: i.fmt, qty: i.qty, price: +i.price })) }))
     },
     async setOrderStatus(id, status) { must(await sb.from('orders').update({ status }).eq('id', id)) },
+    async uploadImage(file, baseName) {
+      const slug = baseName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'foto'
+      const path = `products/${Date.now()}-${slug}.webp`
+      const up = await sb.storage.from('product-images').upload(path, file, { contentType: 'image/webp', upsert: false })
+      if (up.error) throw new Error(up.error.message)
+      return sb.storage.from('product-images').getPublicUrl(path).data.publicUrl
+    },
+    async getCompany() { return must(await sb.from('settings').select('value').eq('key', 'company').single()).value as Company },
+    async saveCompany(c) { must(await sb.from('settings').upsert({ key: 'company', value: c, public: true })) },
   }
 }
 

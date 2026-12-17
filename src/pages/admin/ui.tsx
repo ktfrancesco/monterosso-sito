@@ -25,3 +25,13 @@ export function Confirm({ text, ok, onYes, onNo }: { text: string; ok: string; o
 
 export const num = (s: string) => (s.trim() === '' ? null : Number(s.replace(',', '.')))
 export const fmtDate = (iso: string) => new Date(iso).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })
+
+/** Ridimensiona una foto (lato massimo 900 px) e la converte in WebP: leggera e uniforme. */
+export async function resizeImage(file: File, max = 900): Promise<Blob> {
+  const bmp = await createImageBitmap(file); const k = Math.min(1, max / Math.max(bmp.width, bmp.height))
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k)
+  c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height)
+  const blob: Blob | null = await new Promise(r => c.toBlob(r, 'image/webp', 0.85))
+  if (!blob) throw new Error('Conversione non riuscita')
+  return blob
+}
