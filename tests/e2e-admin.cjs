@@ -38,7 +38,7 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) process
 
   // sul sito pubblico compare; nascondendolo sparisce
   const n1 = await pubCount(); ok(n1 === 369, `sito: ${n1} prodotti (369 attesi, prima 368)`)
-  await p.goto(URL + '#/admin/articoli'); await p.fill('.tools input[type=search]', 'Articolo di prova'); await p.waitForTimeout(150); await p.click('tbody tr >> nth=0 >> input[type=checkbox]'); await p.waitForTimeout(300)
+  await p.goto(URL + '#/admin/articoli'); await p.fill('.tools input[type=search]', 'Articolo di prova'); await p.waitForTimeout(150); await p.click('tbody tr >> nth=0 >> input[aria-label^=Visibile]'); await p.waitForTimeout(300)
   ok((await pubCount()) === 368, 'sito: articolo nascosto sparisce dal catalogo')
   await p.goto(URL + '#/admin/articoli'); await p.fill('.tools input[type=search]', 'Articolo di prova'); await p.waitForTimeout(150); await p.click('tbody tr >> nth=0 >> text=Elimina'); await p.click('.modal button:has-text("Elimina")'); await p.waitForTimeout(300)
   ok((await p.locator('tbody tr').count()) === 0, 'admin: articolo eliminato')
