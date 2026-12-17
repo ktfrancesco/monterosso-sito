@@ -14,7 +14,7 @@ export default function Products() {
   const prods = useLoad(useCallback(() => A.listProducts(), [])); const brands = useLoad(useCallback(() => A.listBrands(), [])); const cats = useLoad(useCallback(() => A.listCategories(), []))
   const [q, setQ] = useState(''); const [fb, setFb] = useState(''); const [fc, setFc] = useState(''); const [fs, setFs] = useState('')
   const [page, setPage] = useState(1); const [size, setSize] = useState(24)
-  const [edit, setEdit] = useState<AdminProduct | null>(null); const [del, setDel] = useState<AdminProduct | null>(null)
+  const [flyer, setFlyer] = useState(false); const [edit, setEdit] = useState<AdminProduct | null>(null); const [del, setDel] = useState<AdminProduct | null>(null)
 
   const list = useMemo(() => (prods.data ?? []).filter(p => {
     if (q && !norm(`${p.name} ${p.brand} ${p.code} ${p.ean}`).includes(norm(q))) return false
@@ -34,6 +34,7 @@ export default function Products() {
       <select value={fb} onChange={f(setFb)} aria-label="Marchio"><option value="">Tutti i marchi</option>{brands.data?.map(b => <option key={b.name}>{b.name}</option>)}</select>
       <select value={fc} onChange={f(setFc)} aria-label="Categoria"><option value="">Tutte le categorie</option>{cats.data?.map(c => <option key={c.name}>{c.name}</option>)}</select>
       <select value={fs} onChange={f(setFs)} aria-label="Stato"><option value="">Tutti</option><option value="off">Nascosti</option><option value="nop">Senza prezzo</option><option value="promo">In promozione</option></select>
+      <button className="btn sec" disabled={!list.length} onClick={() => setFlyer(true)}>Locandina PDF</button>
       <button className="btn gold" onClick={() => setEdit({ ...EMPTY })}>+ Nuovo articolo</button>
     </div>
     <p className="count"><b>{list.length}</b> articoli</p>
@@ -46,6 +47,7 @@ export default function Products() {
         <td><label className="chk"><input type="checkbox" checked={p.active} onChange={() => toggle(p)} aria-label={'Visibile: ' + p.name} />{p.active ? 'visibile' : 'nascosto'}</label></td>
         <td style={{ whiteSpace: 'nowrap' }}><button className="btn sec sm" onClick={() => setEdit(p)}>Modifica</button> <button className="lnk" onClick={() => setDel(p)}>Elimina</button></td></tr>)}</tbody></table></div>
     <Pager page={page} size={size} total={list.length} onPage={setPage} onSize={n => { setSize(n); setPage(1) }} />
+    {flyer && <Flyer list={list} onClose={() => setFlyer(false)} />}
     {edit && <Edit p={edit} brands={brands.data?.map(b => b.name) ?? []} cats={cats.data?.map(c => c.name) ?? []} onClose={() => setEdit(null)} onSaved={async () => { setEdit(null); notify('Articolo salvato'); await refresh() }} />}
     {del && <Confirm text={`Eliminare definitivamente «${del.name}»? In alternativa puoi nasconderlo dal sito.`} ok="Elimina" onNo={() => setDel(null)} onYes={async () => { try { await A.deleteProduct(del.id!); setDel(null); notify('Articolo eliminato'); await refresh() } catch (e) { notify((e as Error).message) } }} />}
   </>
@@ -94,4 +96,22 @@ function Edit({ p, brands, cats, onClose, onSaved }: { p: AdminProduct; brands: 
         <label className="chk"><input type="checkbox" checked={v.isPartner} onChange={c('isPartner')} />Prodotto Le Coquers</label></p>
       {err && <div className="msg err" role="alert">{err}</div>}
       <p style={{ display: 'flex', gap: 8, marginTop: 14 }}><button className="btn" disabled={busy || upBusy}>Salva</button><button type="button" className="btn sec" onClick={onClose}>Annulla</button></p></form></Modal>
+}
+
+function Flyer({ list, onClose }: { list: AdminProduct[]; onClose: () => void }) {
+  const { company, notify } = useApp(); const [title, setTitle] = useState('Offerte del momento'); const [sub, setSub] = useState(''); const [busy, setBusy] = useState(false)
+  const items = list.filter(p => p.price != null)
+  const go = async () => {
+    setBusy(true)
+    try {
+      const { flyerPdf } = await import('../../lib/pdf'); const today = new Date().toISOString().slice(0, 10)
+      await flyerPdf(items.map(p => { const on = p.promoPrice != null && (!p.promoEnd || p.promoEnd >= today); return { name: p.name, brand: p.brand, category: p.category, fmt: p.fmt, code: p.code, image: imgUrl(p.image), price: on ? p.promoPrice : p.price, oldPrice: on ? p.price : null } }), company!, 'it', title, sub)
+      onClose()
+    } catch { notify('PDF non creato. Riprova.') } finally { setBusy(false) }
+  }
+  return <Modal title="Locandina PDF" onClose={onClose}>
+    <p className="count">Usa gli articoli attualmente filtrati nell'elenco ({items.length} con prezzo, 6 per pagina → {Math.max(1, Math.ceil(items.length / 6))} pagine). Suggerimento: filtra su "In promozione".</p>
+    <label className="f" htmlFor="fl_t">Titolo</label><input id="fl_t" value={title} onChange={e => setTitle(e.target.value)} />
+    <label className="f" htmlFor="fl_s">Sottotitolo (es. validità)</label><input id="fl_s" value={sub} onChange={e => setSub(e.target.value)} placeholder="Valide fino al 31 dicembre" />
+    <p style={{ display: 'flex', gap: 8, marginTop: 14 }}><button className="btn gold" disabled={busy || !items.length || !company} onClick={go}>{busy ? 'Creo il PDF…' : 'Scarica il PDF'}</button><button className="btn sec" onClick={onClose}>Annulla</button></p></Modal>
 }

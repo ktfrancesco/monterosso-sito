@@ -12,7 +12,7 @@ const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u
 interface F { q: string; cat: string; brands: string[]; promo: boolean; nw: boolean; partner: boolean; pmin: string; pmax: string }
 
 export default function Catalog() {
-  const { catalog, t, lang, prices, showPrices, eur } = useApp()
+  const { catalog, t, lang, prices, showPrices, eur, company, notify } = useApp(); const [pdfBusy, setPdfBusy] = useState(false)
   const [sp, setSp] = useSearchParams()
   const dlg = useDialog()
   const [sort, setSort] = useState<Sort>('name'); const [layout, setLayout] = useState<Layout>('grid')
@@ -116,6 +116,11 @@ export default function Catalog() {
             <button className="btn sec mfilter" onClick={() => setRailOpen(o => !o)}>{t('cat.filters')}{chips.length ? ` (${chips.length})` : ''}</button>
             <input type="search" placeholder={t('cat.search')} value={f.q} onChange={e => set({ q: e.target.value })} aria-label={t('cat.search')} />
             <label className="tsel">{t('cat.sort')}<select value={sort} onChange={e => setSort(e.target.value as Sort)}>{sorts.map(([k, l]) => <option key={k} value={k}>{t(l as never)}</option>)}</select></label>
+            <button className="btn sm" disabled={pdfBusy || !company} onClick={async () => {
+              setPdfBusy(true)
+              try { const { catalogPdf } = await import('../lib/pdf'); await catalogPdf(all.map(p => { const pr = prices[p.id]; return { name: p.name, brand: p.brand, category: lang === 'en' ? p.categoryEn : p.category, fmt: p.fmt, code: p.code, image: p.image, price: pr?.final ?? null, oldPrice: pr?.onPromo ? pr.list : null } }), company!, lang, showPrices, lang === 'en' ? 'catalogue.pdf' : 'catalogo.pdf') }
+              catch { notify(t('cat.pdfErr')) } finally { setPdfBusy(false) }
+            }}>{pdfBusy ? t('cat.pdfBusy') : t('cat.pdf')}</button>
             <div className="seg" role="group">{(['grid', 'list'] as const).map(l => <button key={l} aria-pressed={layout === l} onClick={() => setLayout(l)}>{t(l === 'grid' ? 'cat.grid' : 'cat.list')}</button>)}</div>
           </div>
           <div className="chips" aria-live="polite">

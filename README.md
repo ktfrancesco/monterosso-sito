@@ -83,6 +83,11 @@ tools/             generatori dei dati dalla demo
 - La registrazione richiede di confermare la lettura dell'informativa privacy.
 - I clienti vedono i propri ordini in **I miei ordini**; l'admin può scaricare gli ordini in **CSV** (apribile in Excel).
 
+## PDF
+- **Catalogo PDF** (pulsante nel Catalogo, per tutti): copertina, indice per marchio con numeri di pagina, schede a 3 colonne raggruppate per marchio (con barra "segue" quando un marchio continua sulla pagina dopo). I prezzi compaiono solo se l'utente li può vedere; i prezzi promo mostrano il vecchio prezzo barrato.
+- **Locandina PDF** (admin → Articoli): usa gli articoli filtrati (es. "In promozione"), 6 per pagina, con titolo e sottotitolo a scelta.
+- Generati nel browser con jsPDF (caricato solo al clic). Test: `node tests/e2e-pdf.cjs`.
+
 ## Email all'amministratore (nuovo ordine / nuova registrazione)
 Trigger del database → funzione Edge `supabase/functions/notify` → [Resend](https://resend.com) → email all'admin.
 - Migrazione: `supabase/migrations/20261217020000_notifications.sql`. URL e segreto condiviso stanno in `private.config` (non nel repo, non esposti dall'API).
