@@ -11,6 +11,8 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) process
   await p.fill('#t_tagline', 'Slogan di prova'); await p.fill('#t_tagline_en', 'Test tagline'); await p.click('button:has-text("Salva i testi")'); await p.waitForTimeout(400)
   await p.goto(URL + '#/'); await p.waitForSelector('.hero'); ok(/Slogan di prova/.test(await p.locator('.hero .tag').textContent()), 'testi: slogan modificato in home')
   await p.click('.lsw-d button:has-text("EN")'); ok(/Test tagline/.test(await p.locator('.hero .tag').textContent()), 'testi: versione inglese'); await p.click('.lsw-d button:has-text("IT")')
+  await p.goto(URL + '#/admin/testi'); await p.waitForSelector('#t_terms'); await p.fill('#t_terms', '## Pagamenti\nBonifico a 30 giorni.'); await p.click('button:has-text("Salva i testi")'); await p.waitForTimeout(400)
+  await p.goto(URL + '#/condizioni'); await p.waitForSelector('.page h3'); ok(/Bonifico a 30 giorni/.test(await p.locator('.page').textContent()), 'condizioni di vendita modificate dall\'admin')
   await p.goto(URL + '#/admin/articoli'); await p.fill('.tools input[type=search]', 'Alpenliebe Original Astuccio'); await p.waitForTimeout(150)
   await p.click('tbody tr >> nth=0 >> text=Modifica'); await p.setInputFiles('#e_file', '/tmp/test.png'); await p.waitForSelector('.modal img[src^="data:image/webp"]'); ok(true, 'foto: caricata, ridimensionata in WebP, anteprima visibile')
   await p.click('button:has-text("Salva")'); await p.waitForSelector('.modal', { state: 'detached' })

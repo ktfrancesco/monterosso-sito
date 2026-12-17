@@ -30,7 +30,9 @@ export function Where() {
 }
 
 export function Terms() {
-  const { t } = useApp()
+  const { t, co } = useApp(); const custom = co('terms').trim()
+  if (custom) return <div className="page"><h2>{t('terms.title')}</h2><div className="panel" style={{ marginTop: 14 }}><Rich text={custom} /></div>
+    <p><Link className="btn" to="/contatti">{t('about.contact')}</Link></p></div>
   return <div className="page"><h2>{t('terms.title')}</h2><p className="sub">{t('terms.sub')}</p>
     <div className="panel"><ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.8 }}>{(['terms.1', 'terms.2', 'terms.3', 'terms.4', 'terms.5'] as const).map(k => <li key={k}>{t(k)}</li>)}</ul></div>
     <p><Link className="btn" to="/contatti">{t('about.contact')}</Link></p></div>

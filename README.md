@@ -76,4 +76,11 @@ tools/             generatori dei dati dalla demo
 
 ## Prossime tappe
 3. ✔ Area amministrazione.
-4. ✔ Foto e testi dall'admin. Da fare: condizioni di vendita modificabili, Email di notifica, PDF catalogo/locandina, traduzioni dei nomi prodotto. 5. Testi legali, collaudo, pubblicazione.
+4. ✔ Foto, testi e condizioni di vendita dall'admin; ✔ email all'admin (vedi sotto). Da fare: Email di notifica, PDF catalogo/locandina, traduzioni dei nomi prodotto. 5. Testi legali, collaudo, pubblicazione.
+
+## Email all'amministratore (nuovo ordine / nuova registrazione)
+Trigger del database → funzione Edge `supabase/functions/notify` → [Resend](https://resend.com) → email all'admin.
+- Migrazione: `supabase/migrations/20261217020000_notifications.sql`. URL e segreto condiviso stanno in `private.config` (non nel repo, non esposti dall'API).
+- Secrets della funzione (Supabase → Edge Functions → Secrets): `RESEND_API_KEY`, `ADMIN_EMAIL` (obbligatori); `SITE_URL` (per i link nelle email) e `MAIL_FROM` (facoltativi).
+- Senza un dominio verificato su Resend, la mail parte da `onboarding@resend.dev` e può arrivare **solo all'email dell'account Resend**. Per scrivere ai clienti o usare un mittente aziendale serve verificare il dominio dell'azienda.
+- Una notifica fallita non blocca mai l'ordine o la registrazione.

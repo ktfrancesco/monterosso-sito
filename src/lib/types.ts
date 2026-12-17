@@ -11,7 +11,7 @@ export interface Price { list: number; final: number; onPromo: boolean; promoEnd
 export interface Company {
   name: string; legalName?: string; tagline: string; tagline_en?: string; story: string; story_en?: string
   phone: string; email: string; address: string; hours: string; hours_en?: string; directions: string; directions_en?: string
-  footerNote?: string; footerNote_en?: string
+  footerNote?: string; footerNote_en?: string; terms?: string; terms_en?: string
   partnerName: string; partnerText: string; partnerText_en?: string; partnerStory: string; partnerStory_en?: string
   partnerSite?: string; partnerEmail?: string; partnerPhone?: string; partnerAddress?: string
 }
