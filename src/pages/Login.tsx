@@ -8,6 +8,7 @@ export default function Login() {
   const { t, profile, demo } = useApp(); const nav = useNavigate(); const [sp] = useSearchParams()
   const [tab, setTab] = useState<'login' | 'reg'>(sp.get('tab') === 'reg' ? 'reg' : 'login')
   const [msg, setMsg] = useState<{ k: 'err' | 'ok'; t: string } | null>(null); const [busy, setBusy] = useState(false)
+  const [consent, setConsent] = useState(false)
   const [f, setF] = useState({ email: '', password: '', company: '', vat: '', phone: '' })
   const up = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
 
@@ -24,6 +25,7 @@ export default function Login() {
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setMsg(null)
     if (tab === 'reg') {
+      if (!consent) return setMsg({ k: 'err', t: t('auth.consentMissing') })
       if (!/^\d{11}$/.test(f.vat.replace(/\s|^IT/gi, ''))) return setMsg({ k: 'err', t: t('auth.vatBad') })
       if (f.password.length < (demo ? 4 : 8)) return setMsg({ k: 'err', t: t('auth.pwShort') })
     }
@@ -45,6 +47,8 @@ export default function Login() {
         {tab === 'reg' && <>{fld('vat', 'auth.vat', 'text', 'off', false)}{fld('phone', 'auth.phone', 'tel', 'tel', false)}</>}
         {fld('email', 'auth.email', 'email', 'email')}{fld('password', 'auth.password', 'password', tab === 'login' ? 'current-password' : 'new-password')}
       </div>
+      {tab === 'reg' && <p style={{ margin: '12px 0 0' }}><label className="chk" style={{ alignItems: 'flex-start' }}><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />
+        <span>{t('auth.consent')}<Link to="/privacy" target="_blank">{t('auth.consentLink')}</Link> *</span></label></p>}
       {demo && tab === 'login' && <p className="count" style={{ marginTop: 10 }}>{t('auth.demoHint')} </p>}
       <p style={{ margin: '16px 0 0', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button className="btn" disabled={busy}>{t(tab === 'login' ? 'auth.submitLogin' : 'auth.submitReg')}</button>

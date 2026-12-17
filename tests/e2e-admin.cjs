@@ -45,7 +45,7 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) process
   await logout()
 
   // cliente: registrazione → approvazione con sconto → ordine → evasione
-  await p.goto(URL + '#/accedi?tab=reg'); await p.fill('#f_company', 'Pizzeria Test'); await p.fill('#f_vat', '10987654321'); await p.fill('#f_email', 'pizza@test.it'); await p.fill('#f_password', 'abcd1234'); await p.click('button:has-text("Invia richiesta")'); await p.waitForSelector('text=in attesa')
+  await p.goto(URL + '#/accedi?tab=reg'); await p.fill('#f_company', 'Pizzeria Test'); await p.fill('#f_vat', '10987654321'); await p.fill('#f_email', 'pizza@test.it'); await p.fill('#f_password', 'abcd1234'); await p.check('.lcard input[type=checkbox]'); await p.click('button:has-text("Invia richiesta")'); await p.waitForSelector('text=in attesa')
   await p.goto(URL + '#/catalogo'); await p.waitForSelector('.card'); ok((await p.locator('.card .lock').count()) === 24, 'cliente in attesa: nessun prezzo'); await logout()
   await login('admin@demo.it', 'demo'); await p.goto(URL + '#/admin/clienti'); await p.waitForSelector('tr:has-text("Pizzeria Test")')
   await p.fill('tr:has-text("Pizzeria Test") input[type=number]', '10'); await p.click('tr:has-text("Pizzeria Test") >> text=Approva'); await p.waitForTimeout(300)
@@ -57,6 +57,7 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) process
   await login('admin@demo.it', 'demo'); await p.goto(URL + '#/admin/ordini'); await p.waitForSelector('text=Pizzeria Test'); await p.click('text=Dettaglio'); ok(/14,40/.test(await p.locator('.panel').first().textContent()), 'admin: ordine da 14,40 € visibile')
   await p.screenshot({ path: '/tmp/adm_orders.png' })
   await p.click('button:has-text("Segna come evaso")'); await p.waitForSelector('.tg:has-text("EVASO")'); ok(true, 'admin: ordine evaso')
+  { const [dl] = await Promise.all([p.waitForEvent('download'), p.click('button:has-text("Scarica CSV")')]); const txt = require('fs').readFileSync(await dl.path(), 'utf8'); ok(dl.suggestedFilename() === 'ordini.csv' && /Pizzeria Test/.test(txt) && /14,40/.test(txt), 'admin: CSV ordini con righe e importi') }
   // mobile
   await p.setViewportSize({ width: 390, height: 844 }); await p.goto(URL + '#/admin/articoli'); await p.waitForSelector('tbody tr'); await p.screenshot({ path: '/tmp/adm_mobile.png' })
   ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, 'mobile: area admin senza overflow orizzontale della pagina')

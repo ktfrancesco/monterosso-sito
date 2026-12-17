@@ -16,10 +16,16 @@ function LangSwitch({ cls }: { cls: string }) {
 }
 
 export default function Layout() {
-  const { t, co, company, profile, cartCount, toast, demo, isCustomer, isAdmin } = useApp()
+  const { t, co, company, profile, cartCount, toast, demo, isCustomer, isAdmin, lang } = useApp()
   const [open, setOpen] = useState(false)
   const loc = useLocation(); const nav = useNavigate()
   useEffect(() => { setOpen(false); window.scrollTo(0, 0) }, [loc.pathname])
+  const base = company?.name ?? 'Monterosso Distribuzioni'
+  useEffect(() => {
+    const keys: Record<string, Key> = { '/chi-siamo': 'nav.about', '/catalogo': 'nav.catalog', '/promozioni': 'nav.promo', '/partner': 'nav.partner', '/contatti': 'nav.contacts', '/dove-siamo': 'nav.where', '/condizioni': 'nav.terms', '/privacy': 'legal.privacy', '/cookie': 'legal.cookies', '/accedi': 'nav.login', '/ordine': 'nav.order', '/i-miei-ordini': 'orders.title' }
+    const k = keys[loc.pathname]; document.title = loc.pathname.startsWith('/admin') ? `Amministrazione · ${base}` : k ? `${t(k)} · ${base}` : base
+    const d = document.querySelector('meta[name=description]'); if (d && company) d.setAttribute('content', co('tagline'))
+  }, [loc.pathname, base, company, lang, t, co])
   useEffect(() => {
     if (!open) return
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
@@ -47,6 +53,7 @@ export default function Layout() {
               {profile ? <>
                 <span className="count">{profile.company || profile.email}</span>
                 {isAdmin && <Link className="btn gold sm" to="/admin">Amministrazione</Link>}
+                {isCustomer && <Link className="btn sec sm" to="/i-miei-ordini">{t('orders.title')}</Link>}
                 {isCustomer && <Link className="btn gold sm" to="/ordine">{t('nav.order')}{cartCount ? <span className="badge">{cartCount}</span> : null}</Link>}
                 <Link className="btn sec sm who-status" to="/accedi">{t("auth.status")}</Link>
                 <button className="btn sec sm" onClick={async () => { await source.signOut(); nav('/') }}>{t('nav.logout')}</button>
@@ -59,7 +66,7 @@ export default function Layout() {
       <main id="main" className="wrap" tabIndex={-1} style={{ outline: 'none' }}><Outlet /></main>
       <div className="wrap"><footer className="sf">
         <div><b>{company?.legalName || name}</b>{co('tagline')}
-          <div className="ftl"><Link to="/condizioni">{t('nav.terms')}</Link><Link to="/contatti">{t('nav.contacts')}</Link><Link to="/dove-siamo">{t('nav.where')}</Link><Link to="/partner">{company?.partnerName}</Link></div></div>
+          <div className="ftl"><Link to="/condizioni">{t('nav.terms')}</Link><Link to="/contatti">{t('nav.contacts')}</Link><Link to="/dove-siamo">{t('nav.where')}</Link><Link to="/partner">{company?.partnerName}</Link><Link to="/privacy">{t('legal.privacy')}</Link><Link to="/cookie">{t('legal.cookies')}</Link></div></div>
         <div>{co('address')}<br />{co('phone')} · {co('email')}</div>
         <div>{co('hours')}</div>
       </footer></div>

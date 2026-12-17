@@ -7,8 +7,9 @@ import Promo from './pages/Promo'
 import Partner from './pages/Partner'
 import Login from './pages/Login'
 import Order from './pages/Order'
+import MyOrders from './pages/MyOrders'
 import Admin from './pages/admin/Admin'
-import { About, Contacts, NotFound, Terms, Where } from './pages/Static'
+import { About, Contacts, Cookies, NotFound, Privacy, Terms, Where } from './pages/Static'
 
 export default function App() {
   const { catalog, error, t } = useApp()
@@ -24,6 +25,9 @@ export default function App() {
           <Route path="contatti" element={<Contacts />} />
           <Route path="dove-siamo" element={<Where />} />
           <Route path="condizioni" element={<Terms />} />
+          <Route path="privacy" element={<Privacy />} />
+          <Route path="cookie" element={<Cookies />} />
+          <Route path="i-miei-ordini" element={<MyOrders />} />
           <Route path="accedi" element={<Login />} />
           <Route path="ordine" element={<Order />} />
           <Route path="admin/*" element={<Admin />} />

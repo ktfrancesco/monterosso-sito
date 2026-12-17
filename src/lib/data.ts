@@ -63,6 +63,7 @@ function demoSource(): DataSource {
     },
     async signOut() { write(LS_USER, null); fire() },
     async changePassword() { throw new Error('demo') },
+    async myOrders() { const me = await self.getProfile(); return me ? structuredClone((await loadStore()).orders.filter(o => o.email === me.email)).reverse() : [] },
     async submitOrder(lines: OrderLine[], note: string) {
       const me = await self.getProfile(); if (!me || me.status !== 'approved' || me.role !== 'customer') throw new Error('not approved')
       if (!lines.length) throw new Error('empty')
@@ -191,6 +192,12 @@ function supabaseSource(): DataSource {
       return { needsConfirm: !data.session }
     },
     async signOut() { await sb.auth.signOut() },
+    async myOrders() {
+      const { data: { session } } = await sb.auth.getSession(); if (!session) return []
+      const rows = must(await sb.from('orders').select('*, order_items(*)').eq('customer_id', session.user.id).order('created_at', { ascending: false }).range(0, 199)) as any[]
+      return rows.map(o => ({ id: o.id, number: o.number, company: o.company, vat: o.vat, email: o.email, phone: o.phone, note: o.note, status: o.status, total: +o.total, createdAt: o.created_at,
+        items: (o.order_items || []).map((i: any) => ({ name: i.name, brand: i.brand, code: i.code, fmt: i.fmt, qty: i.qty, price: +i.price })) }))
+    },
     async changePassword(password) { const { error } = await sb.auth.updateUser({ password }); if (error) throw error },
     async submitOrder(lines, note) {
       const { data, error } = await sb.rpc('create_order', { p_items: lines.map(l => ({ product_id: l.productId, qty: l.qty })), p_note: note })

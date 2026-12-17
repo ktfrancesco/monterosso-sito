@@ -9,6 +9,7 @@ const FIELDS: { title: string; items: [K, string, boolean, boolean][] }[] = [  /
   { title: 'Azienda', items: [['name', 'Nome', false, false], ['legalName', 'Ragione sociale', false, false], ['tagline', 'Slogan', false, true], ['story', 'Chi siamo (una riga vuota separa i paragrafi; "## " apre un titolo)', true, true], ['footerNote', 'Nota sui prezzi (fascia in home)', false, true]] },
   { title: 'Condizioni di vendita', items: [['terms', 'Testo delle condizioni (una riga vuota separa i paragrafi; "## " apre un titolo). Se è vuoto, il sito mostra un testo di esempio.', true, true]] },
   { title: 'Contatti e sede', items: [['phone', 'Telefono', false, false], ['email', 'Email', false, false], ['address', 'Indirizzo', false, false], ['hours', 'Orari', false, true], ['directions', 'Come raggiungerci', true, true]] },
+  { title: 'Privacy e cookie', items: [['privacy', 'Informativa privacy (se vuoto, il sito mostra un testo base da far verificare)', true, true], ['cookies', 'Informativa cookie (se vuoto, testo base)', true, true]] },
   { title: 'Partner (Le Coquers)', items: [['partnerName', 'Nome partner', false, false], ['partnerText', 'Presentazione breve', true, true], ['partnerStory', 'Storia della collaborazione', true, true], ['partnerSite', 'Sito del produttore', false, false], ['partnerEmail', 'Email del produttore', false, false], ['partnerPhone', 'Telefono del produttore', false, false], ['partnerAddress', 'Indirizzo del produttore', false, false]] },
 ]
 
@@ -21,7 +22,7 @@ export default function Texts() {
   const set = (k: string) => (e: { target: { value: string } }) => setV({ ...cur, [k]: e.target.value } as Company)
   const get = (k: string) => String((cur as unknown as Record<string, string | undefined>)[k] ?? '')
   const field = (k: string, label: string, long: boolean, en = false) => <div key={k}><label className="f" htmlFor={'t_' + k}>{label}{en ? ' — inglese' : ''}</label>
-    {long ? <textarea id={'t_' + k} rows={k === 'story' || k === 'partnerStory' || k === 'terms' ? 8 : 4} value={get(k)} onChange={set(k)} style={{ width: '100%' }} /> : <input id={'t_' + k} value={get(k)} onChange={set(k)} />}</div>
+    {long ? <textarea id={'t_' + k} rows={k === 'story' || k === 'partnerStory' || k === 'terms' || k === 'privacy' ? 8 : 4} value={get(k)} onChange={set(k)} style={{ width: '100%' }} /> : <input id={'t_' + k} value={get(k)} onChange={set(k)} />}</div>
   const save = async () => {
     setBusy(true)
     try { await source.admin.saveCompany(cur); notify('Testi salvati'); await reload(); setV(null); await d.reload() } catch (e) { notify((e as Error).message) } finally { setBusy(false) }

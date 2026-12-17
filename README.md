@@ -78,6 +78,11 @@ tools/             generatori dei dati dalla demo
 3. ✔ Area amministrazione.
 4. ✔ Foto, testi e condizioni di vendita dall'admin; ✔ email all'admin (vedi sotto). Da fare: Email di notifica, PDF catalogo/locandina, traduzioni dei nomi prodotto. 5. Testi legali, collaudo, pubblicazione.
 
+## Testi legali, consenso, storico ordini
+- Pagine **Privacy** e **Cookie** con testo base (da far verificare al titolare/consulente) sostituibile dall'admin; link nel footer. Il sito non usa cookie di tracciamento né script/font di terzi: serve solo memoria locale tecnica (lingua, lista ordine, sessione).
+- La registrazione richiede di confermare la lettura dell'informativa privacy.
+- I clienti vedono i propri ordini in **I miei ordini**; l'admin può scaricare gli ordini in **CSV** (apribile in Excel).
+
 ## Email all'amministratore (nuovo ordine / nuova registrazione)
 Trigger del database → funzione Edge `supabase/functions/notify` → [Resend](https://resend.com) → email all'admin.
 - Migrazione: `supabase/migrations/20261217020000_notifications.sql`. URL e segreto condiviso stanno in `private.config` (non nel repo, non esposti dall'API).
