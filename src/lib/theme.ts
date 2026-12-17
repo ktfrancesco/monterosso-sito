@@ -53,15 +53,19 @@ export function themeVars(t: Theme) {
 }
 const decl = (o: Record<string, string>) => Object.entries(o).map(([k, v]) => `${k}:${v}`).join(';')
 
-/** Applica il tema alla pagina (stile iniettato + attributo data-theme). */
+/** Applica il tema alla pagina (stile iniettato + attributo data-theme) e lo ricorda nel browser:
+ *  lo script in index.html lo rimette al primo istante del caricamento successivo, così non si vedono i colori di base. */
 export function applyTheme(t: Theme) {
   const root = document.documentElement; let el = document.getElementById('ms-theme') as HTMLStyleElement | null
-  if (t.preset === 'bosco' && t.brand.toUpperCase() === DEFAULT_THEME.brand && t.gold.toUpperCase() === DEFAULT_THEME.gold) { el?.remove() }
-  else {
-    const v = themeVars(t); if (!el) { el = document.createElement('style'); el.id = 'ms-theme'; document.head.appendChild(el) }
-    el.textContent = `:root{${decl(v.light)}}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${decl(v.dark)}}}:root[data-theme="dark"]{${decl(v.dark)}}`
+  let css = ''
+  if (!(t.preset === 'bosco' && t.brand.toUpperCase() === DEFAULT_THEME.brand && t.gold.toUpperCase() === DEFAULT_THEME.gold)) {
+    const v = themeVars(t)
+    // "html:root" è più specifico del CSS di base: vince qualunque sia l'ordine dei fogli di stile
+    css = `html:root{${decl(v.light)}}@media (prefers-color-scheme:dark){html:root:not([data-theme="light"]){${decl(v.dark)}}}html:root[data-theme="dark"]{${decl(v.dark)}}`
   }
+  if (css) { if (!el) { el = document.createElement('style'); el.id = 'ms-theme'; document.head.appendChild(el) } el.textContent = css } else el?.remove()
   if (t.mode === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t.mode)
+  try { localStorage.setItem('ms-theme-css', css); localStorage.setItem('ms-theme-mode', t.mode) } catch { /* ignora */ }
 }
 
 /** Colori del PDF: "sito" segue il tema, "classico" è verde/rame fisso, "bn" è sobrio (poco inchiostro). */
