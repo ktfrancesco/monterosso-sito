@@ -58,6 +58,7 @@ export interface AdminSource {
   listProducts(): Promise<AdminProduct[]>
   saveProduct(p: AdminProduct): Promise<void>
   deleteProduct(id: number): Promise<void>
+  deleteProducts(ids: number[]): Promise<void>
   listBrands(): Promise<AdminBrand[]>
   saveBrand(oldName: string | null, name: string, visible: boolean): Promise<void>
   deleteBrand(name: string): Promise<void>

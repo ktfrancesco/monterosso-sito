@@ -15,6 +15,7 @@ export default function Products() {
   const [q, setQ] = useState(''); const [fb, setFb] = useState(''); const [fc, setFc] = useState(''); const [fs, setFs] = useState('')
   const [page, setPage] = useState(1); const [size, setSize] = useState(24)
   const [flyer, setFlyer] = useState(false); const [edit, setEdit] = useState<AdminProduct | null>(null); const [del, setDel] = useState<AdminProduct | null>(null)
+  const [sel, setSel] = useState<Set<number>>(new Set()); const [bulk, setBulk] = useState(false)
 
   const list = useMemo(() => (prods.data ?? []).filter(p => {
     if (q && !norm(`${p.name} ${p.brand} ${p.code} ${p.ean}`).includes(norm(q))) return false
@@ -24,6 +25,9 @@ export default function Products() {
   }), [prods.data, q, fb, fc, fs])
   const refresh = async () => { await prods.reload(); await brands.reload(); await cats.reload(); await reload() }
   const toggle = async (p: AdminProduct) => { try { await A.saveProduct({ ...p, active: !p.active }); notify(p.active ? 'Articolo nascosto dal sito' : 'Articolo visibile sul sito'); await refresh() } catch (e) { notify((e as Error).message) } }
+  const pageRows = list.slice((page - 1) * size, page * size)
+  const allOnPage = pageRows.length > 0 && pageRows.every(p => sel.has(p.id!))
+  const flip = (ids: number[], on: boolean) => setSel(s => { const n = new Set(s); ids.forEach(i => (on ? n.add(i) : n.delete(i))); return n })
   const f = (set: (v: string) => void) => (e: { target: { value: string } }) => { set(e.target.value); setPage(1) }
 
   if (prods.error) return <div className="msg err">{prods.error}</div>
@@ -37,9 +41,14 @@ export default function Products() {
       <button className="btn sec" disabled={!list.length} onClick={() => setFlyer(true)}>Locandina PDF</button>
       <button className="btn gold" onClick={() => setEdit({ ...EMPTY })}>+ Nuovo articolo</button>
     </div>
-    <p className="count"><b>{list.length}</b> articoli</p>
-    <div className="panel tw"><table className="dt lt"><thead><tr><th className="c-img" /><th>Articolo</th><th>Categoria</th><th className="num">Prezzo</th><th className="num">Promo</th><th>Sito</th><th /></tr></thead>
-      <tbody>{list.slice((page - 1) * size, page * size).map(p => <tr key={p.id} style={p.active ? undefined : { opacity: .55 }}>
+    <p className="count"><b>{list.length}</b> articoli{sel.size > 0 && <> · <b>{sel.size}</b> selezionati</>}</p>
+    {sel.size > 0 && <div className="demo" role="region" aria-label="Azioni sulla selezione"><b>{sel.size} articoli selezionati</b>
+      {sel.size < list.length && <button className="lnk" onClick={() => flip(list.map(p => p.id!), true)}>Seleziona tutti i {list.length} dell'elenco</button>}
+      <button className="btn sm" style={{ background: '#B3261E', color: '#fff' }} onClick={() => setBulk(true)}>Elimina selezionati</button>
+      <button className="lnk" onClick={() => setSel(new Set())}>Annulla selezione</button></div>}
+    <div className="panel tw"><table className="dt lt"><thead><tr><th style={{ width: 34 }}><input type="checkbox" checked={allOnPage} onChange={e => flip(pageRows.map(p => p.id!), e.target.checked)} aria-label="Seleziona gli articoli di questa pagina" /></th><th className="c-img" /><th>Articolo</th><th>Categoria</th><th className="num">Prezzo</th><th className="num">Promo</th><th>Sito</th><th /></tr></thead>
+      <tbody>{pageRows.map(p => <tr key={p.id} style={p.active ? undefined : { opacity: .55 }}>
+        <td><input type="checkbox" checked={sel.has(p.id!)} onChange={e => flip([p.id!], e.target.checked)} aria-label={'Seleziona ' + p.name} /></td>
         <td className="c-img">{p.image && <img src={imgUrl(p.image)} alt="" loading="lazy" width={48} height={48} />}</td>
         <td><b>{p.name}</b><br /><small className="count">{p.brand} · {p.code} · {p.fmt}</small></td><td>{p.category}</td>
         <td className="num">{p.price != null ? p.price.toFixed(2).replace('.', ',') + ' €' : <span className="lock">manca</span>}</td>
@@ -49,6 +58,8 @@ export default function Products() {
     <Pager page={page} size={size} total={list.length} onPage={setPage} onSize={n => { setSize(n); setPage(1) }} />
     {flyer && <Flyer list={list} onClose={() => setFlyer(false)} />}
     {edit && <Edit p={edit} brands={brands.data?.map(b => b.name) ?? []} cats={cats.data?.map(c => c.name) ?? []} onClose={() => setEdit(null)} onSaved={async () => { setEdit(null); notify('Articolo salvato'); await refresh() }} />}
+    {bulk && <Confirm text={`Eliminare definitivamente ${sel.size} articoli? L'operazione non si può annullare (gli ordini già inviati restano intatti). In alternativa puoi nasconderli dal sito.`} ok={`Elimina ${sel.size} articoli`} onNo={() => setBulk(false)}
+      onYes={async () => { try { await A.deleteProducts([...sel]); setBulk(false); setSel(new Set()); notify('Articoli eliminati'); await refresh() } catch (e) { setBulk(false); notify((e as Error).message) } }} />}
     {del && <Confirm text={`Eliminare definitivamente «${del.name}»? In alternativa puoi nasconderlo dal sito.`} ok="Elimina" onNo={() => setDel(null)} onYes={async () => { try { await A.deleteProduct(del.id!); setDel(null); notify('Articolo eliminato'); await refresh() } catch (e) { notify((e as Error).message) } }} />}
   </>
 }

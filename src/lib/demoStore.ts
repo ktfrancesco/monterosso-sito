@@ -44,6 +44,7 @@ export const demoAdmin: AdminSource = {
     else { const i = s.products.findIndex(x => x.id === p.id); if (i < 0) err('Articolo non trovato'); s.products[i] = { ...p } }
     saveStore()
   },
+  async deleteProducts(ids) { const s = await loadStore(); const x = new Set(ids); s.products = s.products.filter(p => !x.has(p.id!)); saveStore() },
   async deleteProduct(id) { const s = await loadStore(); s.products = s.products.filter(p => p.id !== id); saveStore() },
   async listBrands(): Promise<AdminBrand[]> { const s = await loadStore(); return Object.entries(s.brands).map(([name, visible]) => ({ name, visible, count: s.products.filter(p => p.brand === name).length })).sort((a, b) => a.name.localeCompare(b.name, 'it')) },
   async saveBrand(old, name, visible) {

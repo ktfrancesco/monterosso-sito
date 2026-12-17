@@ -111,6 +111,7 @@ function supabaseAdmin(sb: SupabaseClient): AdminSource {
       if (p.price == null) must(await sb.from('product_prices').delete().eq('product_id', id))
       else must(await sb.from('product_prices').upsert({ product_id: id, price: p.price, promo_price: p.promoPrice, promo_end: p.promoEnd || null }))
     },
+    async deleteProducts(ids) { for (let i = 0; i < ids.length; i += 100) must(await sb.from('products').delete().in('id', ids.slice(i, i + 100))) },
     async deleteProduct(id) { must(await sb.from('products').delete().eq('id', id)) },
     async listBrands() {
       const [bs, ps]: any[] = await Promise.all([sb.from('brands').select('name,visible').order('name'), sb.from('products').select('brand_id,brands(name)').range(0, 9999)])
