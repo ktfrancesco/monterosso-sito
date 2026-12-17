@@ -99,13 +99,13 @@ function Edit({ p, brands, cats, onClose, onSaved }: { p: AdminProduct; brands: 
 }
 
 function Flyer({ list, onClose }: { list: AdminProduct[]; onClose: () => void }) {
-  const { company, notify } = useApp(); const [title, setTitle] = useState('Offerte del momento'); const [sub, setSub] = useState(''); const [busy, setBusy] = useState(false)
+  const { company, notify, catalog } = useApp(); const [title, setTitle] = useState('Offerte del momento'); const [sub, setSub] = useState(''); const [busy, setBusy] = useState(false)
   const items = list.filter(p => p.price != null)
   const go = async () => {
     setBusy(true)
     try {
       const { flyerPdf } = await import('../../lib/pdf'); const today = new Date().toISOString().slice(0, 10)
-      await flyerPdf(items.map(p => { const on = p.promoPrice != null && (!p.promoEnd || p.promoEnd >= today); return { name: p.name, brand: p.brand, category: p.category, fmt: p.fmt, code: p.code, image: imgUrl(p.image), price: on ? p.promoPrice : p.price, oldPrice: on ? p.price : null } }), company!, 'it', title, sub)
+      await flyerPdf(items.map(p => { const on = p.promoPrice != null && (!p.promoEnd || p.promoEnd >= today); return { name: p.name, brand: p.brand, category: p.category, fmt: p.fmt, code: p.code, image: imgUrl(p.image), price: on ? p.promoPrice : p.price, oldPrice: on ? p.price : null } }), company!, 'it', title, sub, 'locandina.pdf', catalog!.pdf, catalog!.theme)
       onClose()
     } catch { notify('PDF non creato. Riprova.') } finally { setBusy(false) }
   }

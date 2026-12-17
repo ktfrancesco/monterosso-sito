@@ -45,7 +45,7 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) process
   await logout()
 
   // cliente: registrazione → approvazione con sconto → ordine → evasione
-  await p.goto(URL + '#/accedi?tab=reg'); await p.fill('#f_company', 'Pizzeria Test'); await p.fill('#f_vat', '10987654321'); await p.fill('#f_email', 'pizza@test.it'); await p.fill('#f_password', 'abcd1234'); await p.check('.lcard input[type=checkbox]'); await p.click('button:has-text("Invia richiesta")'); await p.waitForSelector('text=in attesa')
+  await p.goto(URL + '#/accedi?tab=reg'); await p.fill('#f_company', 'Pizzeria Test'); await p.fill('#f_vat', '10987654321'); await p.fill('#f_email', 'pizza@test.it'); await p.fill('#f_password', 'abcd1234'); await p.check('.lcard input[type=checkbox]'); await p.waitForTimeout(3200); await p.click('button:has-text("Invia richiesta")'); await p.waitForSelector('text=in attesa')
   await p.goto(URL + '#/catalogo'); await p.waitForSelector('.card'); ok((await p.locator('.card .lock').count()) === 24, 'cliente in attesa: nessun prezzo'); await logout()
   await login('admin@demo.it', 'demo'); await p.goto(URL + '#/admin/clienti'); await p.waitForSelector('tr:has-text("Pizzeria Test")')
   await p.fill('tr:has-text("Pizzeria Test") input[type=number]', '10'); await p.click('tr:has-text("Pizzeria Test") >> text=Approva'); await p.waitForTimeout(300)

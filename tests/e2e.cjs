@@ -33,7 +33,7 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) process
       // registrazione
       await p.click('.who a:has-text("Accedi")'); await p.click('.seg button:has-text("Registrati")')
       await p.fill('#f_company', 'Bar Test'); await p.fill('#f_vat', '12345678901'); await p.fill('#f_email', 'nuovo@test.it'); await p.fill('#f_password', 'abcd1234')
-      await p.check('.lcard input[type=checkbox]'); await p.click('button:has-text("Invia richiesta")'); await p.waitForSelector('text=Account in attesa di approvazione'); ok(true, 'desktop: registrazione → in attesa')
+      await p.check('.lcard input[type=checkbox]'); await p.waitForTimeout(3200); await p.click('button:has-text("Invia richiesta")'); await p.waitForSelector('text=Account in attesa di approvazione'); ok(true, 'desktop: registrazione → in attesa')
       await p.click('.who button:has-text("Esci")')
       // login demo
       await p.click('.who a:has-text("Accedi")'); await p.click('button:has-text("Entra come cliente demo")'); await p.waitForSelector('.card')

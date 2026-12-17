@@ -7,18 +7,33 @@ create function auth.uid() returns uuid language sql stable as $$ select nullif(
 grant usage on schema auth to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;`);
 await db.exec(fs.readFileSync(D+'migrations/20261209000000_schema.sql','utf8'));
 await db.exec(fs.readFileSync(D+'seed.sql','utf8'));
+await db.exec(`create schema private; create table private.log(kind text, data jsonb); create function private.send_notify(k text, d jsonb) returns void language sql as $$ insert into private.log values (k, d) $$;`);
+await db.exec(fs.readFileSync(D+'migrations/20261217030000_customer_mails_antispam.sql','utf8'));
 let ok=0,bad=0;const t=(n,c,x='')=>{if(c){ok++;console.log('  ok  ',n)}else{bad++;console.log('  FAIL',n,x)}};
 const as=async(role,uid)=>{await db.exec('reset role');await db.exec(`select set_config('request.jwt.claim.sub','${uid||''}',false)`);if(role)await db.exec('set role '+role)};
 const q=async s=>(await db.query(s)).rows;
 const sig=async(email,meta)=>{await db.exec('reset role');const r=await q(`insert into auth.users(email,raw_user_meta_data) values('${email}','${JSON.stringify(meta)}') returning id`);return r[0].id};
 // utenti
-const admin=await sig('admin@x.it',{company:'Monterosso'});await db.exec(`update public.profiles set role='admin',status='approved' where id='${admin}'`);
-const appr=await sig('bar@x.it',{company:'Bar Centrale',vat:'IT01'});await db.exec(`update public.profiles set status='approved',discount_pct=10 where id='${appr}'`);
-const pend=await sig('rossi@x.it',{company:'Rossi',vat:'IT02'});
-const evil=await sig('evil@x.it',{company:'Evil',role:'admin',status:'approved'});
+const admin=await sig('admin@x.it',{company:'Monterosso',vat:'00000000001'});await db.exec(`update public.profiles set role='admin',status='approved' where id='${admin}'`);
+const appr=await sig('bar@x.it',{company:'Bar Centrale',vat:'01234567890'});await db.exec(`update public.profiles set status='approved',discount_pct=10 where id='${appr}'`);
+const pend=await sig('rossi@x.it',{company:'Rossi',vat:'01234567891'});
+const evil=await sig('evil@x.it',{company:'Evil',vat:'01234567892',role:'admin',status:'approved'});
 console.log('conteggi seed',await q('select (select count(*) from products) p,(select count(*) from product_prices) pr,(select count(*) from brands) b,(select count(*) from categories) c, (select count(*) from product_prices where promo_price is not null) promo'));
 t('trigger: nuovo utente è cliente in attesa',(await q(`select role,status from profiles where id='${pend}'`))[0].status==='pending');
 t('trigger: metadata non può assegnare ruolo admin',(await q(`select role,status from profiles where id='${evil}'`))[0].role==='customer'&&(await q(`select status from profiles where id='${evil}'`))[0].status==='pending');
+// anti-spam e notifiche cliente
+const tryUser=async(email,meta)=>{try{await sig(email,meta);return true}catch(e){return false}};
+t('anti-spam: P.IVA non valida rifiutata',!(await tryUser('b1@x.it',{company:'Bot srl',vat:'12'})));
+t('anti-spam: ragione sociale vuota rifiutata',!(await tryUser('b2@x.it',{company:'',vat:'01234567893'})));
+t('anti-spam: nessun metadato rifiutato',!(await tryUser('b3@x.it',{})));
+t('anti-spam: P.IVA con spazi accettata e normalizzata',await tryUser('ok1@x.it',{company:'Ok srl',vat:'012 345 678 94'})&&(await q(`select vat from profiles where email='ok1@x.it'`))[0].vat==='01234567894');
+await db.exec('reset role');await db.exec('delete from private.log');
+await q(`update profiles set status='approved' where id='${pend}'`);await q(`update profiles set status='rejected' where id='${pend}'`);await q(`update profiles set discount_pct=5 where id='${pend}'`);await q(`update profiles set status='pending' where id='${pend}'`);
+const lg=await q(`select kind from private.log where kind like 'account_%' order by kind`);
+t('notifica cliente: approvato e rifiutato sì, altre modifiche no',lg.length===2&&lg[0].kind==='account_approved'&&lg[1].kind==='account_rejected',JSON.stringify(lg));
+let made=0;for(let i=0;i<40;i++){if(await tryUser(`flood${i}@x.it`,{company:'Flood srl',vat:'01234567895'}))made++}
+t('anti-spam: tetto di 30 registrazioni all\'ora',made>0&&made<40&&(await q(`select count(*) n from profiles where created_at>now()-interval '1 hour'`))[0].n==30,String(made));
+await db.exec(`delete from profiles where email like 'flood%'; delete from auth.users where email like 'flood%'`);
 // anon
 await as('anon');
 t('anon vede 368 articoli',(await q('select count(*) n from products'))[0].n==368);

@@ -15,7 +15,11 @@ export interface Company {
   partnerName: string; partnerText: string; partnerText_en?: string; partnerStory: string; partnerStory_en?: string
   partnerSite?: string; partnerEmail?: string; partnerPhone?: string; partnerAddress?: string
 }
-export interface Catalog { products: Product[]; company: Company; pricesPublic: boolean }
+/** Tema del sito: colore principale e secondario + modalità chiaro/scuro. */
+export interface Theme { preset: string; brand: string; gold: string; mode: 'auto' | 'light' | 'dark' }
+/** Aspetto dei PDF (catalogo e locandina). */
+export interface PdfSettings { colors: 'sito' | 'classico' | 'bn'; font: 'times' | 'helvetica'; header: 'pieno' | 'chiaro'; border: boolean; showFmt: boolean; contacts: boolean; toc: boolean }
+export interface Catalog { products: Product[]; company: Company; pricesPublic: boolean; theme: Theme; pdf: PdfSettings }
 
 export type CustomerStatus = 'pending' | 'approved' | 'rejected'
 export interface Profile { id: string; email: string; company: string; vat: string; phone: string; role: 'admin' | 'customer'; status: CustomerStatus; discountPct: number }
@@ -33,6 +37,8 @@ export interface DataSource {
   signUp(input: RegisterInput): Promise<{ needsConfirm: boolean }>
   signOut(): Promise<void>
   changePassword(password: string): Promise<void>
+  /** invia l'email per reimpostare la password (la risposta non rivela se l'indirizzo esiste) */
+  resetPassword(email: string): Promise<void>
   submitOrder(lines: OrderLine[], note: string): Promise<{ number: number | string }>
   myOrders(): Promise<AdminOrder[]>
   readonly admin: AdminSource
@@ -64,6 +70,9 @@ export interface AdminSource {
   setOrderStatus(id: number, status: 'new' | 'done'): Promise<void>
   /** carica una foto prodotto e restituisce il valore da salvare in `image` */
   uploadImage(file: Blob, baseName: string): Promise<string>
+  setClientPassword(id: string, password: string): Promise<void>
   getCompany(): Promise<Company>
+  getLook(): Promise<{ theme: Theme; pdf: PdfSettings }>
+  saveLook(theme: Theme, pdf: PdfSettings): Promise<void>
   saveCompany(c: Company): Promise<void>
 }

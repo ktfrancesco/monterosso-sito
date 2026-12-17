@@ -2,14 +2,14 @@ import { useCallback, useState } from 'react'
 import { useApp } from '../../lib/app'
 import { source } from '../../lib/data'
 import type { CustomerStatus } from '../../lib/types'
-import { fmtDate, num, useLoad } from './ui'
+import { fmtDate, Modal, num, useLoad } from './ui'
 
 const A = source.admin
 const ST: Record<CustomerStatus, string> = { pending: 'In attesa', approved: 'Approvato', rejected: 'Non approvato' }
 
 export function Clients() {
   const { notify } = useApp(); const d = useLoad(useCallback(() => A.listClients(), [])); const [filter, setFilter] = useState<'' | CustomerStatus>('')
-  const [disc, setDisc] = useState<Record<string, string>>({})
+  const [disc, setDisc] = useState<Record<string, string>>({}); const [pwFor, setPwFor] = useState<{ id: string; company: string } | null>(null)
   if (d.error) return <div className="msg err">{d.error}</div>
   if (!d.data) return <p className="loading">Caricamento…</p>
   const set = async (id: string, status: CustomerStatus, current: number) => {
@@ -24,8 +24,25 @@ export function Clients() {
         <td><input type="number" min={0} max={90} step={0.5} style={{ width: 80 }} value={disc[c.id] ?? String(c.discountPct)} onChange={e => setDisc({ ...disc, [c.id]: e.target.value })} aria-label={'Sconto ' + c.company} /></td>
         <td style={{ whiteSpace: 'nowrap' }}>{c.status !== 'approved' && <button className="btn gold sm" onClick={() => set(c.id, 'approved', c.discountPct)}>Approva</button>}{' '}
           {c.status === 'approved' && <button className="btn sec sm" onClick={() => set(c.id, 'approved', c.discountPct)}>Salva sconto</button>}{' '}
-          {c.status !== 'rejected' && <button className="lnk" onClick={() => set(c.id, 'rejected', c.discountPct)}>Rifiuta</button>}</td></tr>)}</tbody></table></div>}
+          {c.status !== 'rejected' && <button className="lnk" onClick={() => set(c.id, 'rejected', c.discountPct)}>Rifiuta</button>}{' '}<button className="lnk" onClick={() => setPwFor({ id: c.id, company: c.company })}>Password</button></td></tr>)}</tbody></table></div>}
+    {pwFor && <SetPassword who={pwFor} onClose={() => setPwFor(null)} />}
   </>
+}
+
+/** Password temporanea: l'admin la comunica al cliente (a voce o per messaggio) e il cliente la cambia dalla pagina dell'account. */
+function SetPassword({ who, onClose }: { who: { id: string; company: string }; onClose: () => void }) {
+  const { notify } = useApp(); const [pw, setPw] = useState(''); const [busy, setBusy] = useState(false); const [done, setDone] = useState(false)
+  const gen = () => { const a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const r = crypto.getRandomValues(new Uint32Array(10)); setPw(Array.from(r, x => a[x % a.length]).join('')) }
+  const go = async () => {
+    if (pw.length < 8) return notify('La password deve avere almeno 8 caratteri.')
+    setBusy(true); try { await A.setClientPassword(who.id, pw); setDone(true) } catch (e) { notify((e as Error).message) } finally { setBusy(false) }
+  }
+  return <Modal title={'Password di ' + who.company} onClose={onClose}>
+    {done ? <><div className="msg ok">Password impostata. Comunicala al cliente: potrà cambiarla dalla pagina del suo account.</div><p><b style={{ userSelect: 'all', fontFamily: 'monospace', fontSize: 18 }}>{pw}</b></p><p><button className="btn" onClick={onClose}>Chiudi</button></p></> :
+      <><p className="count">Imposta una password temporanea (almeno 8 caratteri). Il cliente la usa per entrare e poi la cambia.</p>
+        <label className="f" htmlFor="sp_pw">Nuova password</label><input id="sp_pw" value={pw} onChange={e => setPw(e.target.value)} autoComplete="off" />
+        <p style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button className="btn sec" type="button" onClick={gen}>Genera</button><button className="btn" disabled={busy} onClick={go}>Imposta</button><button className="btn sec" onClick={onClose}>Annulla</button></p></>}
+  </Modal>
 }
 
 export function Orders() {

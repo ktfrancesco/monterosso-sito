@@ -118,7 +118,7 @@ export default function Catalog() {
             <label className="tsel">{t('cat.sort')}<select value={sort} onChange={e => setSort(e.target.value as Sort)}>{sorts.map(([k, l]) => <option key={k} value={k}>{t(l as never)}</option>)}</select></label>
             <button className="btn sm" disabled={pdfBusy || !company} onClick={async () => {
               setPdfBusy(true)
-              try { const { catalogPdf } = await import('../lib/pdf'); await catalogPdf(all.map(p => { const pr = prices[p.id]; return { name: p.name, brand: p.brand, category: lang === 'en' ? p.categoryEn : p.category, fmt: p.fmt, code: p.code, image: p.image, price: pr?.final ?? null, oldPrice: pr?.onPromo ? pr.list : null } }), company!, lang, showPrices, lang === 'en' ? 'catalogue.pdf' : 'catalogo.pdf') }
+              try { const { catalogPdf } = await import('../lib/pdf'); await catalogPdf(all.map(p => { const pr = prices[p.id]; return { name: p.name, brand: p.brand, category: lang === 'en' ? p.categoryEn : p.category, fmt: p.fmt, code: p.code, image: p.image, price: pr?.final ?? null, oldPrice: pr?.onPromo ? pr.list : null } }), company!, lang, showPrices, lang === 'en' ? 'catalogue.pdf' : 'catalogo.pdf', catalog!.pdf, catalog!.theme) }
               catch { notify(t('cat.pdfErr')) } finally { setPdfBusy(false) }
             }}>{pdfBusy ? t('cat.pdfBusy') : t('cat.pdf')}</button>
             <div className="seg" role="group">{(['grid', 'list'] as const).map(l => <button key={l} aria-pressed={layout === l} onClick={() => setLayout(l)}>{t(l === 'grid' ? 'cat.grid' : 'cat.list')}</button>)}</div>

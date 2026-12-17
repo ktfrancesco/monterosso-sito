@@ -24,7 +24,7 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) process
   await p.goto(URL + '#/admin/ordini'); await p.waitForTimeout(300)
   const hasOrders = await p.locator('.panel b:has-text("Ordine n°")').count()
   if (hasOrders) { const [dl] = await Promise.all([p.waitForEvent('download'), p.click('button:has-text("Scarica CSV")')]); ok(dl.suggestedFilename() === 'ordini.csv', 'admin: CSV ordini scaricato') } else ok(true, 'admin: nessun ordine da esportare (saltato)')
-  await p.click('.who button:has-text("Esci")'); await p.goto(URL + '#/accedi?tab=reg'); await p.fill('#f_company', 'Bar Consenso'); await p.fill('#f_vat', '12345678901'); await p.fill('#f_email', 'c@test.it'); await p.fill('#f_password', 'abcd1234'); await p.click('button:has-text("Invia richiesta")')
+  await p.click('.who button:has-text("Esci")'); await p.goto(URL + '#/accedi?tab=reg'); await p.fill('#f_company', 'Bar Consenso'); await p.fill('#f_vat', '12345678901'); await p.fill('#f_email', 'c@test.it'); await p.fill('#f_password', 'abcd1234'); await p.waitForTimeout(3200); await p.click('button:has-text("Invia richiesta")')
   ok(await p.locator('.msg.err:has-text("informativa privacy")').isVisible(), 'registrazione: senza consenso privacy viene rifiutata')
   await p.click('.seg button:has-text("Accedi")'); await p.click('button:has-text("Entra come cliente demo")'); await p.waitForTimeout(300)
   await p.goto(URL + '#/catalogo'); await p.waitForSelector('.card'); await p.click('.card >> nth=0'); await p.click('.modal button:has-text("Aggiungi")'); await p.click('.who a:has-text("Lista ordine")'); await p.click('button:has-text("Invia ordine")'); await p.waitForSelector('.msg.ok')

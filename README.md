@@ -94,3 +94,16 @@ Trigger del database → funzione Edge `supabase/functions/notify` → [Resend](
 - Secrets della funzione (Supabase → Edge Functions → Secrets): `RESEND_API_KEY`, `ADMIN_EMAIL` (obbligatori); `SITE_URL` (per i link nelle email) e `MAIL_FROM` (facoltativi).
 - Senza un dominio verificato su Resend, la mail parte da `onboarding@resend.dev` e può arrivare **solo all'email dell'account Resend**. Per scrivere ai clienti o usare un mittente aziendale serve verificare il dominio dell'azienda.
 - Una notifica fallita non blocca mai l'ordine o la registrazione.
+
+## Aspetto del sito e dei PDF (Admin → "Aspetto e PDF")
+Colori principale e secondario (quattro combinazioni pronte o colori liberi), chiaro/scuro automatico o forzato; per i PDF colori (come il sito / verde-rame / bianco e nero), carattere dei titoli, copertina a fascia colorata o su fondo bianco, cornici, formato, contatti, indice dei marchi. Si salva in `settings` (`theme` e `pdf`, pubbliche). Il tema si vede subito in anteprima e diventa definitivo solo con "Salva". Il tema scuro viene calcolato dai colori scelti (`src/lib/theme.ts`).
+
+## Account dei clienti: password e anti-spam
+- **Password temporanea** (Admin → Clienti → "Password"): funzione Edge `admin-users` (verify_jwt attivo, controlla che chi chiama sia admin). Serve finché non sono configurate le email.
+- **"Password dimenticata"**: invia il link con `resetPasswordForEmail`; la pagina `#/reset` salva la nuova password. **Funziona solo con un SMTP personalizzato** (Supabase → Authentication → SMTP, es. Resend con dominio verificato): la posta integrata di Supabase consegna solo agli indirizzi del team del progetto.
+- In Supabase → Authentication → URL Configuration, "Site URL" e "Redirect URLs" devono contenere l'indirizzo del sito.
+- **Anti-spam**: campo-trappola nascosto e tempo minimo di compilazione (sito); nel database la registrazione richiede ragione sociale e P.IVA di 11 cifre e non accetta più di 30 nuove registrazioni all'ora (`handle_new_user`). Per un captcha vero (Turnstile/hCaptcha) servono le chiavi del servizio: da aggiungere se arrivano registrazioni false.
+- Per creare un altro amministratore: registrarlo dal sito e poi `update profiles set role='admin', status='approved' where email='…';`
+
+## Email ai clienti
+La funzione `notify` invia anche: richiesta ricevuta, account approvato / non approvato (trigger su `profiles.status`), copia dell'ordine. Restano **spente finché il segreto `MAIL_FROM` non è un indirizzo di un dominio verificato su Resend** (es. `Monterosso <ordini@tuodominio.it>`); senza, partono solo le email all'amministratore.

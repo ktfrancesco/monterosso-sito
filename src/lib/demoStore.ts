@@ -1,11 +1,12 @@
 /* Archivio della modalità demo: tutto nel browser (localStorage), caricato la prima volta dai JSON statici.
    Imita le tabelle del database, così l'area admin si può provare senza Supabase. */
-import type { AdminBrand, AdminCategory, AdminOrder, AdminProduct, AdminSource, Company, Profile } from './types'
+import { normPdf, normTheme } from './theme'
+import type { AdminBrand, AdminCategory, AdminOrder, AdminProduct, AdminSource, Company, PdfSettings, Profile, Theme } from './types'
 
 const BASE = import.meta.env.BASE_URL
 const KEY = 'ms-demo-store-v1'
 export interface Store {
-  company: Company; products: AdminProduct[]
+  company: Company; products: AdminProduct[]; theme?: Theme; pdf?: PdfSettings
   brands: Record<string, boolean>; categories: Record<string, { nameEn: string; visible: boolean }>
   clients: (Profile & { password: string })[]; orders: AdminOrder[]; nextId: number; nextOrder: number
 }
@@ -69,6 +70,9 @@ export const demoAdmin: AdminSource = {
   async uploadImage(file) {
     return new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(new Error('Lettura file non riuscita')); r.readAsDataURL(file) })
   },
+  async setClientPassword(id, password) { const s = await loadStore(); const c = s.clients.find(x => x.id === id); if (!c) err('Cliente non trovato'); c!.password = password; saveStore() },
+  async getLook() { const s = await loadStore(); return { theme: normTheme(s.theme), pdf: normPdf(s.pdf) } },
+  async saveLook(theme, pdf) { const s = await loadStore(); s.theme = theme; s.pdf = pdf; saveStore() },
   async getCompany() { return structuredClone((await loadStore()).company) },
   async saveCompany(c) { const s = await loadStore(); s.company = c; saveStore() },
   async setOrderStatus(id, status) { const s = await loadStore(); const o = s.orders.find(x => x.id === id); if (o) o.status = status; saveStore() },

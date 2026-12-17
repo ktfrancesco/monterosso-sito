@@ -1,10 +1,13 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { AdminProduct, AdminSource, Catalog, Company, DataSource, OrderLine, Price, Product, Profile, RegisterInput } from './types'
 import { demoAdmin, loadStore, saveStore } from './demoStore'
+import { normPdf, normTheme } from './theme'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const anon = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 const BASE = import.meta.env.BASE_URL
+/** Il link "password dimenticata" torna al sito con type=recovery nell'indirizzo: lo ricordiamo prima che il router lo veda. */
+try { if (/type=recovery/.test(location.hash)) sessionStorage.setItem('ms-recovery', '1') } catch { /* ignora */ }
 
 /** Percorso relativo al sito (public/…) oppure indirizzo completo (foto caricate su Storage / demo). */
 export const imgUrl = (p: string | null | undefined) => (!p ? '' : /^(https?:|data:)/.test(p) ? p : BASE + p.replace(/^\//, ''))
@@ -33,7 +36,7 @@ function demoSource(): DataSource {
         categoryEn: s.categories[p.category]?.nameEn || p.category, isNew: p.isNew, isPartner: p.isPartner, abv: p.abv, shelfLife: p.shelfLife, pallet: p.pallet, source: p.source,
         image: img(p.image),
       }))
-      return { products, company: s.company, pricesPublic: false }
+      return { products, company: s.company, pricesPublic: false, theme: normTheme(s.theme), pdf: normPdf(s.pdf) }
     },
     async loadPrices() {
       const me = await self.getProfile()
@@ -63,6 +66,7 @@ function demoSource(): DataSource {
     },
     async signOut() { write(LS_USER, null); fire() },
     async changePassword() { throw new Error('demo') },
+    async resetPassword() { /* in demo non parte nessuna email */ },
     async myOrders() { const me = await self.getProfile(); return me ? structuredClone((await loadStore()).orders.filter(o => o.email === me.email)).reverse() : [] },
     async submitOrder(lines: OrderLine[], note: string) {
       const me = await self.getProfile(); if (!me || me.status !== 'approved' || me.role !== 'customer') throw new Error('not approved')
@@ -146,6 +150,16 @@ function supabaseAdmin(sb: SupabaseClient): AdminSource {
       if (up.error) throw new Error(up.error.message)
       return sb.storage.from('product-images').getPublicUrl(path).data.publicUrl
     },
+    async setClientPassword(id, password) {
+      const { data, error } = await sb.functions.invoke('admin-users', { body: { action: 'set_password', userId: id, password } })
+      if (error) { let m = error.message; try { const j = await (error as any).context?.json?.(); if (j?.error) m = j.error } catch { /* ignora */ } throw new Error(m) }
+      if ((data as any)?.error) throw new Error((data as any).error)
+    },
+    async getLook() {
+      const rows = must(await sb.from('settings').select('key,value').in('key', ['theme', 'pdf'])) as any[]; const m = Object.fromEntries(rows.map(r => [r.key, r.value]))
+      return { theme: normTheme(m.theme), pdf: normPdf(m.pdf) }
+    },
+    async saveLook(theme, pdf) { must(await sb.from('settings').upsert([{ key: 'theme', value: theme, public: true }, { key: 'pdf', value: pdf, public: true }])) },
     async getCompany() { return must(await sb.from('settings').select('value').eq('key', 'company').single()).value as Company },
     async saveCompany(c) { must(await sb.from('settings').upsert({ key: 'company', value: c, public: true })) },
   }
@@ -168,7 +182,7 @@ function supabaseSource(): DataSource {
         brand: p.brands?.name ?? '', category: p.categories?.name ?? '', categoryEn: p.categories?.name_en || p.categories?.name || '',
         isNew: p.is_new, isPartner: p.is_partner, abv: p.abv || '', shelfLife: p.shelf_life || '', pallet: p.pallet || '', source: p.source || '', image: img(p.image_path),
       }))
-      return { products, company: s.company as Company, pricesPublic: s.public_prices === true }
+      return { products, company: s.company as Company, pricesPublic: s.public_prices === true, theme: normTheme(s.theme), pdf: normPdf(s.pdf) }
     },
     async loadPrices() {
       const { data, error } = await sb.from('product_prices_me').select('product_id,list_price,final_price,on_promo,promo_end').range(0, 4999)
@@ -199,6 +213,9 @@ function supabaseSource(): DataSource {
         items: (o.order_items || []).map((i: any) => ({ name: i.name, brand: i.brand, code: i.code, fmt: i.fmt, qty: i.qty, price: +i.price })) }))
     },
     async changePassword(password) { const { error } = await sb.auth.updateUser({ password }); if (error) throw error },
+    async resetPassword(email) {
+      const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin + location.pathname }); if (error) throw error
+    },
     async submitOrder(lines, note) {
       const { data, error } = await sb.rpc('create_order', { p_items: lines.map(l => ({ product_id: l.productId, qty: l.qty })), p_note: note })
       if (error) throw error

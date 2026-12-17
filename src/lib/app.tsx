@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { source } from './data'
 import { translate, type Key } from './i18n'
+import { applyTheme } from './theme'
 import type { Catalog, Company, Lang, Price, Profile } from './types'
 
 type Cart = Record<number, number>
@@ -40,6 +41,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => { document.documentElement.lang = lang }, [lang])
   useEffect(() => { ls.set('ms-cart', JSON.stringify(cart)) }, [cart])
 
+  useEffect(() => { if (catalog) applyTheme(catalog.theme) }, [catalog])
   useEffect(() => { source.loadCatalog().then(setCatalog).catch(() => setError(true)) }, [])
   const refreshUser = useCallback(async () => {
     try {
