@@ -1,0 +1,73 @@
+# Monterosso Distribuzioni — sito (tappe 2 e 3)
+
+Sito statico (Vite + React + TypeScript) che parla direttamente con Supabase.
+Si pubblica gratis su GitHub Pages e si può spostare altrove (Vercel, Netlify, un dominio proprio) senza riscriverlo.
+
+- **Modalità demo**: senza chiavi Supabase il sito funziona da solo con i dati della demo (368 articoli, prezzi inventati,
+  account e ordini salvati nel browser). Cliente di prova: `cliente@demo.it` / `demo`.
+- **Modalità reale**: con `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` usa il database (`supabase/`): catalogo, registrazione,
+  accesso, prezzi riservati e ordini passano dalle regole di sicurezza (RLS) già collaudate (`npm run test:db`).
+
+## Provarlo sul proprio PC
+```bash
+npm install
+npm run dev          # http://localhost:5173  (modalità demo)
+npm run build        # controllo tipi + build in dist/
+```
+Test end-to-end (serve Playwright): `npm run build && npx vite preview --port 4173 &` poi `node tests/e2e.cjs`.
+
+## Area amministrazione (`#/admin`)
+Visibile solo agli account con `role = 'admin'` (e nel database le regole RLS permettono le modifiche solo all'admin: nascondere la pagina non basta, e non è la protezione).
+- **Articoli**: ricerca, filtri (marchio, categoria, nascosti, senza prezzo, in promozione), paginazione, creazione/modifica (anagrafica, prezzo di listino, prezzo promo con scadenza), nascondi/mostra, eliminazione.
+- **Marchi** e **Categorie** (con nome inglese): crea, rinomina, nascondi (gli articoli spariscono dal sito), elimina solo se vuoti.
+- **Clienti**: richieste in attesa, approvazione/rifiuto, sconto % per cliente.
+- **Ordini**: elenco, dettaglio righe e note, "evaso/riapri".
+In demo: `admin@demo.it` / `demo`; le modifiche restano nel browser (link "Ripristina i dati iniziali" in fondo). Test: `node tests/e2e-admin.cjs`.
+Limite noto: le foto dei nuovi articoli non si caricano ancora dal browser (si indica il percorso di un file già presente in `public/products/`); il caricamento su Supabase Storage è nei prossimi passi.
+
+## Repository PUBBLICO — cosa NON committare
+Il codice e i file del repo sono visibili a chiunque. Quindi:
+- **Mai** prezzi veri, listini, elenchi clienti o ordini nel repo (`supabase/seed.sql` e `public/data/` contengono solo prezzi **inventati**).
+- **Mai** la chiave `service_role` di Supabase né password. La chiave `anon` invece è pubblica per progetto: va bene
+  (la protezione dei prezzi sta nel database, non nel sito).
+- I prezzi veri si caricano **direttamente in Supabase** (Studio → Table editor → `product_prices`, o l'area admin della tappa 3).
+- Le foto e i testi presi dai cataloghi dei fornitori sono pubblici come il resto del repo: verificare che i fornitori siano d'accordo.
+- Quando si userà il database vero, cancellare `public/data/prices.json` e togliere i prezzi inventati da `supabase/seed.sql`.
+
+## Messa online, passo per passo
+1. **GitHub**: crea il repository (pubblico) e carica il contenuto di questa cartella (ramo `main`).
+2. **Pages**: Settings → Pages → Source: *GitHub Actions*. Al primo push parte `.github/workflows/pages.yml`; il sito esce su
+   `https://<utente>.github.io/<repo>/` (gli indirizzi sono relativi e il router usa `#/`, quindi funziona in qualsiasi sottocartella).
+3. **Supabase** (quando vuoi passare dai dati demo a quelli veri):
+   1. crea un progetto su supabase.com (piano gratuito: va in pausa dopo ~1 settimana senza visite);
+   2. SQL editor: esegui `supabase/migrations/20261209000000_schema.sql`, poi `supabase/seed.sql`;
+   3. Authentication → URL Configuration: *Site URL* = indirizzo del sito; Providers → Email: decidi se chiedere la conferma email;
+   4. Project Settings → API: copia *Project URL* e la chiave *anon/publishable*;
+   5. su GitHub: Settings → Secrets and variables → Actions → **Variables**: `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`;
+   6. rilancia il workflow (Actions → *Pubblica il sito* → Run workflow).
+4. **Primo amministratore**: registrati dal sito, poi in Supabase SQL editor:
+   `update public.profiles set role='admin', status='approved' where email='tuo@indirizzo.it';`
+   Per approvare i clienti (finché non c'è l'area admin): `update public.profiles set status='approved', discount_pct=5 where email='...';`
+5. **Dominio proprio** (dopo): Settings → Pages → Custom domain, oppure spostare il sito su Vercel/Netlify. Il repo si può trasferire all'account dell'azienda.
+
+Nota sui termini di GitHub Pages: vanno bene per una bozza/vetrina; per il sito definitivo di un'attività commerciale conviene
+un hosting dedicato (Vercel, Netlify, Cloudflare Pages), con lo stesso codice.
+
+## Struttura
+```
+src/lib/data.ts    unico punto di accesso ai dati (demo + Supabase)
+src/lib/app.tsx    stato: lingua, catalogo, utente, prezzi, lista ordine
+src/lib/i18n.ts    testi italiano/inglese
+src/pages/         Home, Catalogo, Promozioni, Le Coquers, Contatti, Dove siamo, Condizioni, Accedi, Lista ordine
+supabase/          schema, regole RLS, dati iniziali    tests/  RLS (PGlite) ed end-to-end (Playwright)
+tools/             generatori dei dati dalla demo
+```
+
+## Cosa è stato e cosa non è stato provato
+- Provato: build, tipi, 33 + 22 controlli end-to-end (sito e area admin) in modalità demo (desktop, tablet, telefono), 24 scenari RLS su Postgres in memoria.
+- **Non ancora provato dal vivo**: il collegamento a un progetto Supabase reale (nomi di colonne e RPC sono coerenti con lo schema,
+  ma serve un progetto vero per collaudarlo: è il primo controllo da fare con le chiavi).
+
+## Prossime tappe
+3. ✔ Area amministrazione.
+4. Caricamento foto (Supabase Storage), modifica dei testi del sito (chi siamo, contatti, condizioni) dall'admin, Email di notifica, PDF catalogo/locandina, traduzioni dei nomi prodotto. 5. Testi legali, collaudo, pubblicazione.

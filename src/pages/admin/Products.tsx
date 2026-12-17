@@ -1,0 +1,90 @@
+import { useCallback, useMemo, useState } from 'react'
+import { useApp } from '../../lib/app'
+import { source } from '../../lib/data'
+import type { AdminProduct } from '../../lib/types'
+import { Pager } from '../../components/Pager'
+import { Confirm, Modal, num, useLoad } from './ui'
+
+const EMPTY: AdminProduct = { id: null, code: '', ean: '', name: '', description: '', fmt: '', unit: 'a confezione', brand: '', category: '', isNew: false, isPartner: false, abv: '', shelfLife: '', pallet: '', source: '', image: '', active: true, price: null, promoPrice: null, promoEnd: null }
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+const A = source.admin
+
+export default function Products() {
+  const { notify, reload } = useApp()
+  const prods = useLoad(useCallback(() => A.listProducts(), [])); const brands = useLoad(useCallback(() => A.listBrands(), [])); const cats = useLoad(useCallback(() => A.listCategories(), []))
+  const [q, setQ] = useState(''); const [fb, setFb] = useState(''); const [fc, setFc] = useState(''); const [fs, setFs] = useState('')
+  const [page, setPage] = useState(1); const [size, setSize] = useState(24)
+  const [edit, setEdit] = useState<AdminProduct | null>(null); const [del, setDel] = useState<AdminProduct | null>(null)
+
+  const list = useMemo(() => (prods.data ?? []).filter(p => {
+    if (q && !norm(`${p.name} ${p.brand} ${p.code} ${p.ean}`).includes(norm(q))) return false
+    if (fb && p.brand !== fb) return false; if (fc && p.category !== fc) return false
+    if (fs === 'off' && p.active) return false; if (fs === 'nop' && p.price != null) return false; if (fs === 'promo' && p.promoPrice == null) return false
+    return true
+  }), [prods.data, q, fb, fc, fs])
+  const refresh = async () => { await prods.reload(); await brands.reload(); await cats.reload(); await reload() }
+  const toggle = async (p: AdminProduct) => { try { await A.saveProduct({ ...p, active: !p.active }); notify(p.active ? 'Articolo nascosto dal sito' : 'Articolo visibile sul sito'); await refresh() } catch (e) { notify((e as Error).message) } }
+  const f = (set: (v: string) => void) => (e: { target: { value: string } }) => { set(e.target.value); setPage(1) }
+
+  if (prods.error) return <div className="msg err">{prods.error}</div>
+  if (!prods.data) return <p className="loading">Caricamento…</p>
+  return <>
+    <div className="tools">
+      <input type="search" placeholder="Cerca per nome, codice, EAN o marchio" value={q} onChange={f(setQ)} aria-label="Cerca" />
+      <select value={fb} onChange={f(setFb)} aria-label="Marchio"><option value="">Tutti i marchi</option>{brands.data?.map(b => <option key={b.name}>{b.name}</option>)}</select>
+      <select value={fc} onChange={f(setFc)} aria-label="Categoria"><option value="">Tutte le categorie</option>{cats.data?.map(c => <option key={c.name}>{c.name}</option>)}</select>
+      <select value={fs} onChange={f(setFs)} aria-label="Stato"><option value="">Tutti</option><option value="off">Nascosti</option><option value="nop">Senza prezzo</option><option value="promo">In promozione</option></select>
+      <button className="btn gold" onClick={() => setEdit({ ...EMPTY })}>+ Nuovo articolo</button>
+    </div>
+    <p className="count"><b>{list.length}</b> articoli</p>
+    <div className="panel tw"><table className="dt lt"><thead><tr><th className="c-img" /><th>Articolo</th><th>Categoria</th><th className="num">Prezzo</th><th className="num">Promo</th><th>Sito</th><th /></tr></thead>
+      <tbody>{list.slice((page - 1) * size, page * size).map(p => <tr key={p.id} style={p.active ? undefined : { opacity: .55 }}>
+        <td className="c-img">{p.image && <img src={import.meta.env.BASE_URL + p.image} alt="" loading="lazy" width={48} height={48} />}</td>
+        <td><b>{p.name}</b><br /><small className="count">{p.brand} · {p.code} · {p.fmt}</small></td><td>{p.category}</td>
+        <td className="num">{p.price != null ? p.price.toFixed(2).replace('.', ',') + ' €' : <span className="lock">manca</span>}</td>
+        <td className="num">{p.promoPrice != null ? p.promoPrice.toFixed(2).replace('.', ',') + ' €' : '—'}</td>
+        <td><label className="chk"><input type="checkbox" checked={p.active} onChange={() => toggle(p)} aria-label={'Visibile: ' + p.name} />{p.active ? 'visibile' : 'nascosto'}</label></td>
+        <td style={{ whiteSpace: 'nowrap' }}><button className="btn sec sm" onClick={() => setEdit(p)}>Modifica</button> <button className="lnk" onClick={() => setDel(p)}>Elimina</button></td></tr>)}</tbody></table></div>
+    <Pager page={page} size={size} total={list.length} onPage={setPage} onSize={n => { setSize(n); setPage(1) }} />
+    {edit && <Edit p={edit} brands={brands.data?.map(b => b.name) ?? []} cats={cats.data?.map(c => c.name) ?? []} onClose={() => setEdit(null)} onSaved={async () => { setEdit(null); notify('Articolo salvato'); await refresh() }} />}
+    {del && <Confirm text={`Eliminare definitivamente «${del.name}»? In alternativa puoi nasconderlo dal sito.`} ok="Elimina" onNo={() => setDel(null)} onYes={async () => { try { await A.deleteProduct(del.id!); setDel(null); notify('Articolo eliminato'); await refresh() } catch (e) { notify((e as Error).message) } }} />}
+  </>
+}
+
+function Edit({ p, brands, cats, onClose, onSaved }: { p: AdminProduct; brands: string[]; cats: string[]; onClose: () => void; onSaved: () => void }) {
+  const [v, setV] = useState({ ...p, price: p.price?.toString() ?? '', promoPrice: p.promoPrice?.toString() ?? '', promoEnd: p.promoEnd ?? '' })
+  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false)
+  const s = (k: keyof typeof v) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value })
+  const c = (k: 'isNew' | 'isPartner' | 'active') => (e: { target: { checked: boolean } }) => setV({ ...v, [k]: e.target.checked })
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault(); setErr('')
+    const price = num(v.price), promo = num(v.promoPrice)
+    if (!v.name.trim()) return setErr('Il nome è obbligatorio.')
+    if (!v.brand || !v.category) return setErr('Scegli marchio e categoria.')
+    if ((price != null && (isNaN(price) || price < 0)) || (promo != null && (isNaN(promo) || promo <= 0))) return setErr('Controlla i prezzi.')
+    if (promo != null && price == null) return setErr('Per una promozione serve prima il prezzo di listino.')
+    if (promo != null && price != null && promo >= price) return setErr('Il prezzo promo deve essere inferiore a quello di listino.')
+    setBusy(true)
+    try { await A.saveProduct({ ...v, name: v.name.trim(), price, promoPrice: promo, promoEnd: promo != null && v.promoEnd ? v.promoEnd : null }); onSaved() }
+    catch (x) { setErr((x as Error).message) } finally { setBusy(false) }
+  }
+  const T = (k: keyof typeof v, label: string, extra: object = {}) => <div><label className="f" htmlFor={'e_' + k}>{label}</label><input id={'e_' + k} value={String(v[k] ?? '')} onChange={s(k)} {...extra} /></div>
+  return <Modal title={p.id == null ? 'Nuovo articolo' : 'Modifica articolo'} onClose={onClose}>
+    <form onSubmit={save}><div className="fg">
+      <div className="full">{T('name', 'Nome *', { required: true })}</div>
+      <div><label className="f" htmlFor="e_brand">Marchio *</label><select id="e_brand" value={v.brand} onChange={s('brand')}><option value="">—</option>{brands.map(b => <option key={b}>{b}</option>)}</select></div>
+      <div><label className="f" htmlFor="e_category">Categoria *</label><select id="e_category" value={v.category} onChange={s('category')}><option value="">—</option>{cats.map(b => <option key={b}>{b}</option>)}</select></div>
+      {T('code', 'Codice')}{T('ean', 'EAN')}{T('fmt', 'Formato')}{T('unit', 'Unità di vendita')}
+      {T('abv', 'Gradazione')}{T('shelfLife', 'Scadenza')}{T('pallet', 'Confezioni per pallet')}{T('source', 'Fonte / fornitore')}
+      <div className="full">{T('image', 'Immagine (percorso, es. products/nome.webp)')}</div>
+      <div className="full"><label className="f" htmlFor="e_description">Descrizione</label><textarea id="e_description" rows={3} value={v.description} onChange={s('description')} style={{ width: '100%' }} /></div>
+      {T('price', 'Prezzo di listino (€, IVA esclusa)', { inputMode: 'decimal' })}<div />
+      {T('promoPrice', 'Prezzo promo (€)', { inputMode: 'decimal' })}<div><label className="f" htmlFor="e_promoEnd">Promo valida fino al</label><input id="e_promoEnd" type="date" value={v.promoEnd} onChange={s('promoEnd')} /></div>
+    </div>
+      <p style={{ display: 'flex', gap: 18, flexWrap: 'wrap', margin: '12px 0 0' }}>
+        <label className="chk"><input type="checkbox" checked={v.active} onChange={c('active')} />Visibile sul sito</label>
+        <label className="chk"><input type="checkbox" checked={v.isNew} onChange={c('isNew')} />Novità</label>
+        <label className="chk"><input type="checkbox" checked={v.isPartner} onChange={c('isPartner')} />Prodotto Le Coquers</label></p>
+      {err && <div className="msg err" role="alert">{err}</div>}
+      <p style={{ display: 'flex', gap: 8, marginTop: 14 }}><button className="btn" disabled={busy}>Salva</button><button type="button" className="btn sec" onClick={onClose}>Annulla</button></p></form></Modal>
+}
