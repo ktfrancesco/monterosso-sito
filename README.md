@@ -16,6 +16,11 @@ npm run build        # controllo tipi + build in dist/
 ```
 Test end-to-end (serve Playwright): `npm run build && npx vite preview --port 4173 &` poi `node tests/e2e.cjs`.
 
+## Stato attuale: collegato a Supabase
+Il sito pubblicato usa il progetto Supabase `monterosso` (regione eu-central-1): schema e dati iniziali già caricati, regole RLS attive.
+URL e chiave publishable stanno in `.env.production` (pubblici per progetto). Per tornare alla modalità demo: svuota quel file.
+**I prezzi presenti sono quelli inventati della demo**: vanno sostituiti con i veri da Supabase (Table editor → `product_prices`) o dall'area admin.
+
 ## Area amministrazione (`#/admin`)
 Visibile solo agli account con `role = 'admin'` (e nel database le regole RLS permettono le modifiche solo all'admin: nascondere la pagina non basta, e non è la protezione).
 - **Articoli**: ricerca, filtri (marchio, categoria, nascosti, senza prezzo, in promozione), paginazione, creazione/modifica (anagrafica, prezzo di listino, prezzo promo con scadenza), nascondi/mostra, eliminazione.
