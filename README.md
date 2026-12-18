@@ -107,3 +107,6 @@ Colori principale e secondario (quattro combinazioni pronte o colori liberi), ch
 
 ## Email ai clienti
 La funzione `notify` invia anche: richiesta ricevuta, account approvato / non approvato (trigger su `profiles.status`), copia dell'ordine. Restano **spente finché il segreto `MAIL_FROM` non è un indirizzo di un dominio verificato su Resend** (es. `Monterosso <ordini@tuodominio.it>`); senza, partono solo le email all'amministratore.
+
+## Lancio e indicizzazione
+Finché il sito è su un indirizzo provvisorio, `index.html` contiene `<meta name="robots" content="noindex, nofollow">`: **va tolto al lancio**, quando ci sono dominio definitivo, dati veri e ok dei clienti. Per essere trovati su Google servono poi indirizzi senza `#`, una pagina per marchio/categoria con titolo e descrizione propri, `sitemap.xml`, `robots.txt`, dati strutturati dell'azienda e Google Search Console (da fare dopo la scelta di dominio e hosting).
